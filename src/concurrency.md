@@ -44,14 +44,14 @@ def main(): Unit \ IO =
 チャネルを介してメッセージを送受信する例を示します：
 
 ```flix
-def main(): Int32 \ { Chan, NonDet, IO } = region rc {
+def main(): Unit \ { Chan, NonDet, IO } = region rc {
     let (tx, rx) = Channel.unbuffered();
     spawn Channel.send(42, tx) @ rc;
-    Channel.recv(rx)
+    Channel.recv(rx) |> println
 }
 ```
 
-ここで `main` 関数は、`Sender` チャネル `tx` と `Receiver` チャネル `rx` を返すバッファなしチャネルを作成し、`send` 関数を spawn して、チャネルからのメッセージを待ちます。
+ここで `main` 関数は、`Sender` チャネル `tx` と `Receiver` チャネル `rx` を返すバッファなしチャネルを作成し、`send` 関数を spawn して、チャネルからのメッセージを待ち、それを出力します。
 
 この例が示すように、チャネルは *Sender(センダー)* と *Receiver(レシーバー)* という2つのエンドポイントで構成されます。予想される通り、メッセージの送信は `Sender` からのみ、受信は `Receiver` からのみ行えます。
 
@@ -85,18 +85,17 @@ def main(): Unit \ { Chan, NonDet, IO } = region rc {
 場合によっては、メッセージが届くまでブロックして、永遠に待ち続けるかもしれない状況を避けたいことがあります。そのような場合は、メッセージがすぐに利用できないときに代わりのアクションを取りたくなります。これは、以下に示すように*デフォルトケース(Default case)*で実現できます：
 
 ```flix
-def main(): String \ { Chan, NonDet } = region rc {
+def main(): Unit \ { Chan, NonDet, IO } =
     let (_, rx1) = Channel.buffered(1);
     let (_, rx2) = Channel.buffered(1);
     select {
         case _ <- recv(rx1) => "one"
         case _ <- recv(rx2) => "two"
         case _             => "default"
-    }
-}
+    } |> println
 ```
 
-ここでは、`r1` にも `r2` にもメッセージが送信されることはありません。`select` 式はすべてのケースを試し、どのチャネルも準備できていなければ、直ちにデフォルトケースを選択します。したがって、デフォルトケースを使うことで、`select` 式が永遠にブロックすることを防げます。
+ここでは、`rx1` にも `rx2` にもメッセージが送信されることはありません。`select` 式はすべてのケースを試し、どのチャネルも準備できていなければ、直ちにデフォルトケースを選択します。したがって、デフォルトケースを使うことで、`select` 式が永遠にブロックすることを防げます。
 
 ### タイムアウト付きの select
 
@@ -193,17 +192,17 @@ Here is an example of sending and receiving a message
 over a channel:
 
 ```flix
-def main(): Int32 \ { Chan, NonDet, IO } = region rc {
+def main(): Unit \ { Chan, NonDet, IO } = region rc {
     let (tx, rx) = Channel.unbuffered();
     spawn Channel.send(42, tx) @ rc;
-    Channel.recv(rx)
+    Channel.recv(rx) |> println
 }
 ```
 
 Here the `main` function creates an unbuffered
 channel which returns `Sender` `tx` and a `Receiver` `rx` channels,
-spawns the `send` function, and waits
-for a message from the channel.
+spawns the `send` function, waits
+for a message from the channel, and prints it.
 
 As the example shows, a channel consists of two end points:
 the _Sender_ and the _Receiver_. As one would expect,
@@ -249,18 +248,17 @@ We can achieve this with a _default case_ as shown
 below:
 
 ```flix
-def main(): String \ { Chan, NonDet } = region rc {
+def main(): Unit \ { Chan, NonDet, IO } =
     let (_, rx1) = Channel.buffered(1);
     let (_, rx2) = Channel.buffered(1);
     select {
         case _ <- recv(rx1) => "one"
         case _ <- recv(rx2) => "two"
         case _             => "default"
-    }
-}
+    } |> println
 ```
 
-Here a message is never sent to `r1` nor `r2`.
+Here a message is never sent to `rx1` nor `rx2`.
 The `select` expression tries all cases, and if no
 channel is ready, it immediately selects the default
 case.

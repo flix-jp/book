@@ -49,8 +49,7 @@ Flix は[エフェクト多相(effect polymorphism)](./effect-polymorphism.md)�
 def main(): Unit \ IO = 
     let l = List#{1, 2, 0, 3};
     run {
-        List.map(x -> println(divide(42, x)), l);
-        ()
+        List.forEach(x -> println(divide(42, x)), l)
     } with handler DivByZero {
         def divByZero(_) = println("Oops: Division by Zero!")
     }
@@ -64,7 +63,7 @@ def main(): Unit \ IO =
 Oops: Division by Zero!
 ```
 
-これは、`divide` の最初の2回の呼び出しは成功する一方で、最後の呼び出しが `DivByZero` 例外を送出するからです。特筆すべきは、Flix の型およびエフェクトシステムが、`List.map` へのエフェクト多相な呼び出しを通じて例外エフェクトを追跡できるという点です。
+これは、`divide` の最初の2回の呼び出しは成功する一方で、最後の呼び出しが `DivByZero` 例外を送出するからです。特筆すべきは、Flix の型およびエフェクトシステムが、`List.forEach` へのエフェクト多相な呼び出しを通じて例外エフェクトを追跡できるという点です。
 
 ## 再開可能なエフェクト
 
@@ -227,15 +226,16 @@ def main(): Unit \ IO =
 Flix コンパイラは次のエラーメッセージを出力します。
 
 ```
--- Safety Error -------------------------------------------------- 
+-- Type Error [E6469] -------------------------------------------- src/Main.flix
 
->> Illegal spawn effect: 'Ask'. 
+>> Unable to unify the effect formulas: 'Ask' and '{}'.
 
->> A spawn expression must be pure or have a primitive effect.
+7 |         spawn Ask.ask() @ rc
+                  ^^^^^^^^^
+                  mismatched effect formulas.
 
-7 |         spawn do Ask.ask() @ rc
-                  ^^^^^^^^^^^^
-                  illegal effect.
+Type One: Ask
+Type Two: {}
 ```
 
 <!--
@@ -304,8 +304,7 @@ the following works without issue:
 def main(): Unit \ IO = 
     let l = List#{1, 2, 0, 3};
     run {
-        List.map(x -> println(divide(42, x)), l);
-        ()
+        List.forEach(x -> println(divide(42, x)), l)
     } with handler DivByZero {
         def divByZero(_) = println("Oops: Division by Zero!")
     }
@@ -321,7 +320,8 @@ Oops: Division by Zero!
 
 Because the first two calls to `divide` succeed, whereas the last call will
 raise a `DivByZero` exception. Notably, the Flix type and effect system can
-track the exception effect through the effect polymorphic call to `List.map`.
+track the exception effect through the effect polymorphic call to
+`List.forEach`.
 
 ## Resumable Effects
 
@@ -519,14 +519,15 @@ def main(): Unit \ IO =
 The Flix compiler emits the error message:
 
 ```
--- Safety Error -------------------------------------------------- 
+-- Type Error [E6469] -------------------------------------------- src/Main.flix
 
->> Illegal spawn effect: 'Ask'. 
+>> Unable to unify the effect formulas: 'Ask' and '{}'.
 
->> A spawn expression must be pure or have a primitive effect.
+7 |         spawn Ask.ask() @ rc
+                  ^^^^^^^^^
+                  mismatched effect formulas.
 
-7 |         spawn do Ask.ask() @ rc
-                  ^^^^^^^^^^^^
-                  illegal effect.
+Type One: Ask
+Type Two: {}
 ```
 -->

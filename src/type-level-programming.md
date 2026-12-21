@@ -48,7 +48,7 @@ def born(name: String): Person[Alive] =
 /// ないことを、型システムが強制している点に注目してください。
 ///
 def bite(p: Person[Alive]): Person[Undead] = match p {
-    /// 実装は重要ではありません。単に人を再構築するだけです。
+    // 実装は重要ではありません。単に人を再構築するだけです。
     case Person.P(r) => Person.P(r)
 }
 
@@ -98,18 +98,21 @@ bite(p);
 このプログラムをコンパイルすると、Flix コンパイラはコンパイルエラーを出力します：
 
 ```
-❌ -- Type Error --------------------------------------------------
+-- Type Error [E7685] -------------------------------------------- src/Main.flix
 
->> Expected argument of type 'Person[true]', but got 'Person[false]'.
+>> Unexpected argument: expected 'Person[Alive]', got 'Person[false]'.
 
 69 |     bite(p);
               ^
-              expected: 'Person[true]'
+              unexpected argument type
 
-The function 'bite' expects its 1st argument to be of type 'Person[true]'.
+The function 'bite' expects its 1st argument to be of type 'Person[Alive]'.
+
+Expected: Person[Alive]
+  Actual: Person[false]
 ```
 
-ここで、`true` は `Alive`（生きている）を意味し、`false` は `Undead`（不死者）を意味することを思い出してください。
+ここで、`false` は `Undead`（不死者）を意味することを思い出してください。
 
 <!--
 # Type-Level Programming
@@ -149,7 +152,7 @@ enum Person[_isAlive: Bool] {
 }
 
 ///
-/// We interpret the Boolean `true` is alive and the Boolean `false` as undead
+/// We interpret the Boolean `true` as alive and the Boolean `false` as undead
 /// (i.e. a vampire).
 ///
 type alias Alive  = true
@@ -168,7 +171,7 @@ def born(name: String): Person[Alive] =
 /// cannot be bitten again.
 ///
 def bite(p: Person[Alive]): Person[Undead] = match p {
-    /// The implementation is not important; it simply restructs the person.
+    // The implementation is not important; it simply restructures the person.
     case Person.P(r) => Person.P(r)
 }
 
@@ -208,7 +211,7 @@ def birthday(p: Person[isAlive]): Person[isAlive] = match p {
 
 We can now illustrate how the type system enforces certain invariants.
 
-For example, the type system ensures that person cannot be bitten twice:
+For example, the type system ensures that a person cannot be bitten twice:
 
 ```flix
 let p = birthday(bite(born("Dracula")));
@@ -218,16 +221,19 @@ bite(p);
 If we compile this program then the Flix compiler emits a compiler error:
 
 ```
-❌ -- Type Error --------------------------------------------------
+-- Type Error [E7685] -------------------------------------------- src/Main.flix
 
->> Expected argument of type 'Person[true]', but got 'Person[false]'.
+>> Unexpected argument: expected 'Person[Alive]', got 'Person[false]'.
 
 69 |     bite(p);
               ^
-              expected: 'Person[true]'
+              unexpected argument type
 
-The function 'bite' expects its 1st argument to be of type 'Person[true]'.
+The function 'bite' expects its 1st argument to be of type 'Person[Alive]'.
+
+Expected: Person[Alive]
+  Actual: Person[false]
 ```
 
-Here we have to recall that `true` means `Alive` and `false` means `Undead`.
+Here we have to recall that `false` means `Undead`.
 -->

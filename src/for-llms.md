@@ -294,6 +294,30 @@ def greetings(): Unit \ Emit[String] = ...
 
 注意: 1つの関数の中では、多相エフェクトはその関数の内部でハンドルされるエフェクトも含め、どこでも同じ型引数で使われなければなりません。1つの関数の中で `Emit[Int32]` と `Emit[String]` の両方を使うことはできません。型パラメータはエフェクトに付けるものであり、操作に付けることはありません。操作の呼び出しは `Emit.emit(x)` のように、ハンドラの記述は `with handler Emit` のように、いずれも型引数なしで書きます。詳細は [多相エフェクト](./polymorphic-effects.md) を参照してください。
 
+## リージョンはエフェクトではない
+
+古いバージョンの Flix は、リージョンそのものを、そのメモリの読み取りと書き込みのエフェクトとして使っていました。これは**もはや正しくありません**。リージョン `r` から読み取るとエフェクト `Read[r]` を持ち、そこに書き込む、またはそこに確保するとエフェクト `Write[r]` を持ちます。
+
+&#x274C; **古い書き方（もはや無効）：**
+
+```
+def mk(rc: Region[r]): Ref[Int32, r] \ r = Ref.fresh(rc, 0)       // 誤り -- 古い書き方
+def get(c: Ref[Int32, r]): Int32 \ r = Ref.get(c)                 // 誤り -- 古い書き方
+def inc(c: Ref[Int32, r]): Unit \ r = Ref.put(Ref.get(c) + 1, c)  // 誤り -- 古い書き方
+def show(c: Ref[Int32, r]): Unit \ r + IO = println(Ref.get(c))   // 誤り -- 古い書き方
+```
+
+&#x2705; **現在の書き方（正しい。Flix 0.82.0 以降）：**
+
+```flix
+def mk(rc: Region[r]): Ref[Int32, r] \ Write[r] = Ref.fresh(rc, 0)
+def get(c: Ref[Int32, r]): Int32 \ Read[r] = Ref.get(c)
+def inc(c: Ref[Int32, r]): Unit \ { Read[r], Write[r] } = Ref.put(Ref.get(c) + 1, c)
+def show(c: Ref[Int32, r]): Unit \ { Read[r], IO } = println(Ref.get(c))
+```
+
+注意: シグネチャには、その関数が持つヒープエフェクトを過不足なく正確に書く必要があります。コンパイラは、`Read[r]` や `Write[r]` が欠けている場合も、使われていない場合も拒否します。`region rc { ... }` ブロックの内部でのみリージョンを使う関数には影響しません。グローバルリージョンである `Global` は `IO` ではありません。`Ref[Int32, Global]` や Java の配列のようなグローバルなデータを読み書きすると、エフェクト `Read[Global]` と `Write[Global]` を持ちます。詳細は [Regions](./regions.md) を参照してください。
+
 ## Java の型はインポートが必要
 
 Flix では、Java クラスは使用する前に必ずインポートしなければなりません。完全修飾された Java クラス名をインラインで使用することはできません。ファイルまたはモジュールの先頭で `import` 宣言を使用してください。
@@ -336,7 +360,7 @@ def area(w: Int32, h: Int32): Int32 =
 import java.lang.Math
 
 def area(w: Int32, h: Int32): Int32 =
-    unsafe Math.abs(w * h)
+    Math.abs(w * h)
 ```
 
 同様に、オブジェクトのメソッドは通常のドット構文で呼び出します:
@@ -355,10 +379,63 @@ def getLength(f: ##java.io.File): Int64 =        // 誤り -- 旧式
 import java.io.File
 
 def getLength(f: File): Int64 =
-    unsafe f.length()
+    unsafe IO { f.length() }
 ```
 
-注意: トップレベルでクラスをインポートし、その後は標準的なドット構文でメソッドを呼び出してください。`unsafe` ブロックは、Java メソッドが純粋であると分かっている場合にのみ使用してください。すべての Java 相互運用はデフォルトで `IO` エフェクトを持ちます。詳細は[メソッドの呼び出し](./calling-methods.md)を参照してください。
+注意: トップレベルでクラスをインポートし、その後は標準的なドット構文でメソッドを呼び出してください。`unsafe IO { ... }` ブロックは、Java メソッドが純粋であると分かっている場合にのみ使用してください。すべての Java 相互運用はデフォルトで `IO` エフェクトを持ちます。詳細は[メソッドの呼び出し](./calling-methods.md)を参照してください。
+
+## `Object`、`Box`、`ToJava`、`ToFlix`、`Adaptor` モジュールは存在しない
+
+古いバージョンの Flix の標準ライブラリには、`Object`、`Box`、`ToJava`、`ToFlix`、`Adaptor` というモジュールがありました。これは**もはや正しくありません**。`null` のチェックには Java のクラス `java.util.Objects` を使い、ボックス化にはプリミティブ型自身の関数を使います。
+
+&#x274C; **古い書き方（もはや無効）：**
+
+```
+def isMissing(s: String): Bool = Object.isNull(s) // 誤り -- 古い書き方
+def box(x: Int32): Integer = Box.box(x)           // 誤り -- 古い書き方
+def unbox(x: Integer): Int32 = Box.unbox(x)       // 誤り -- 古い書き方
+```
+
+&#x2705; **現在の書き方（正しい。Flix 0.82.2 以降）：**
+
+```flix
+import java.lang.Integer
+import java.util.Objects
+
+def isMissing(s: String): Bool = Objects.isNull(s)
+def box(x: Int32): Integer = Int32.valueOf(x)
+def unbox(x: Integer): Int32 = Int32.intValue(x)
+```
+
+Flix と Java の値を変換する機能は、`flix/jvm` パッケージにあります：
+
+&#x274C; **古い書き方（もはや無効）：**
+
+```
+def flixList(l: JList[String]): List[String] = ToFlix.toFlix(l)        // 誤り -- 古い書き方
+def flixList(l: JList[String]): List[String] = Adaptor.fromList(l)     // 誤り -- 古い書き方
+def javaList(l: List[String]): JList[String] \ IO = Adaptor.toList(l)  // 誤り -- 古い書き方
+```
+
+&#x2705; **現在の書き方（正しい。Flix 0.82.2 以降）：**
+
+```flix
+use jvm::FromJava.fromJava
+use jvm::ToJava.toJava
+import java.util.{List => JList}
+
+def flixList(l: JList[String]): List[String] \ IO = fromJava(l)
+def javaList(l: List[String]): JList[String] \ IO = toJava(l)
+```
+
+`flix.toml` では次のように宣言します：
+
+```toml
+[dependencies]
+"github:flix/jvm" = { version = "0.4.0", mount = "jvm", security = "unrestricted" }
+```
+
+注意: すべてのプリミティブ型にはこのペアがあります。例えば `Int64.valueOf` と `Int64.longValue` です。このパッケージにはまた、`null` になりうる値を `Option` に変換する `Null.toOption` もあります。[JVM パッケージ](./jvm-package.md)と[Java のコレクション](./java-collections.md)を参照してください。
 
 ## アノテーションは大文字で始まる
 
@@ -403,7 +480,7 @@ mod Color {
 
 ```flix
 mod Color {
-    pub enum Color {
+    enum Color {
         case Red,
         case Green,
         case Blue
@@ -413,7 +490,7 @@ mod Color {
 }
 ```
 
-注意: コンパニオンはモジュール内の**最初の**宣言でなければなりません。そうでない場合、コンパイラは `CompanionMustBeFirst` エラーを出します。同じ規則が struct、エフェクト、トレイトのコンパニオンにも適用されます。詳細は[コンパニオンモジュール](./companion-modules.md)を参照してください。
+注意: コンパニオンはモジュール内の**最初の**宣言でなければなりません。そうでない場合、コンパイラは `CompanionMustBeFirst` エラーを出します。コンパニオンは、そのモジュールが `pub` のときに限り `pub` になります。`mod Color { enum Color ... }` または `pub mod Color { pub enum Color ... }` のように書きます。同じ規則が struct、エフェクト、トレイトのコンパニオンにも適用されます。詳細は[コンパニオンモジュール](./companion-modules.md)を参照してください。
 
 ## モジュールの宣言は一度だけ
 
@@ -878,6 +955,38 @@ the effect, never on an operation. Call operations as `Emit.emit(x)` and write
 handlers as `with handler Emit`, both without type arguments. See [Polymorphic
 Effects](./polymorphic-effects.md) for details.
 
+## A Region Is Not an Effect
+
+Older versions of Flix used a region as the effect of reading from and writing
+to its memory. This is **no longer the case**. Reading from a region `r` has the
+effect `Read[r]`, and writing to it, or allocating in it, has the effect
+`Write[r]`.
+
+&#x274C; **Old (no longer valid):**
+
+```
+def mk(rc: Region[r]): Ref[Int32, r] \ r = Ref.fresh(rc, 0)       // Wrong -- Outdated
+def get(c: Ref[Int32, r]): Int32 \ r = Ref.get(c)                 // Wrong -- Outdated
+def inc(c: Ref[Int32, r]): Unit \ r = Ref.put(Ref.get(c) + 1, c)  // Wrong -- Outdated
+def show(c: Ref[Int32, r]): Unit \ r + IO = println(Ref.get(c))   // Wrong -- Outdated
+```
+
+&#x2705; **Current (correct, as of Flix 0.82.0):**
+
+```flix
+def mk(rc: Region[r]): Ref[Int32, r] \ Write[r] = Ref.fresh(rc, 0)
+def get(c: Ref[Int32, r]): Int32 \ Read[r] = Ref.get(c)
+def inc(c: Ref[Int32, r]): Unit \ { Read[r], Write[r] } = Ref.put(Ref.get(c) + 1, c)
+def show(c: Ref[Int32, r]): Unit \ { Read[r], IO } = println(Ref.get(c))
+```
+
+Note: A signature must name exactly the heap effects of the function: the
+compiler rejects both a missing and an unused `Read[r]` or `Write[r]`. A function
+that only uses a region inside a `region rc { ... }` block is unaffected. The
+global region, `Global`, is not `IO`: reading or writing global data, such as a
+`Ref[Int32, Global]` or a Java array, has the effects `Read[Global]` and
+`Write[Global]`. See [Regions](./regions.md) for details.
+
 ## Java Types Must Be Imported
 
 In Flix, Java classes must always be imported before they can be used. You cannot
@@ -925,7 +1034,7 @@ def area(w: Int32, h: Int32): Int32 =
 import java.lang.Math
 
 def area(w: Int32, h: Int32): Int32 =
-    unsafe Math.abs(w * h)
+    Math.abs(w * h)
 ```
 
 Similarly, object methods are called with regular dot syntax:
@@ -944,13 +1053,72 @@ def getLength(f: ##java.io.File): Int64 =        // Wrong -- Outdated
 import java.io.File
 
 def getLength(f: File): Int64 =
-    unsafe f.length()
+    unsafe IO { f.length() }
 ```
 
 Note: Import the class at the top level and then call methods with standard dot
-syntax. Use `unsafe` blocks only when you know the Java method is pure. All Java
-interop has the `IO` effect by default. See [Calling Methods](./calling-methods.md)
-for more details.
+syntax. Use an `unsafe IO { ... }` block only when you know the Java method is
+pure. All Java interop has the `IO` effect by default. See
+[Calling Methods](./calling-methods.md) for more details.
+
+## No `Object`, `Box`, `ToJava`, `ToFlix`, or `Adaptor` Modules
+
+Older versions of Flix had the modules `Object`, `Box`, `ToJava`, `ToFlix`, and
+`Adaptor` in the Standard Library. This is **no longer the case**. A `null` check
+uses the Java class `java.util.Objects`, and boxing uses the functions of the
+primitive type.
+
+&#x274C; **Old (no longer valid):**
+
+```
+def isMissing(s: String): Bool = Object.isNull(s) // Wrong -- Outdated
+def box(x: Int32): Integer = Box.box(x)           // Wrong -- Outdated
+def unbox(x: Integer): Int32 = Box.unbox(x)       // Wrong -- Outdated
+```
+
+&#x2705; **Current (correct, as of Flix 0.82.2):**
+
+```flix
+import java.lang.Integer
+import java.util.Objects
+
+def isMissing(s: String): Bool = Objects.isNull(s)
+def box(x: Int32): Integer = Int32.valueOf(x)
+def unbox(x: Integer): Int32 = Int32.intValue(x)
+```
+
+The conversions between Flix and Java values are in the `flix/jvm` package:
+
+&#x274C; **Old (no longer valid):**
+
+```
+def flixList(l: JList[String]): List[String] = ToFlix.toFlix(l)        // Wrong -- Outdated
+def flixList(l: JList[String]): List[String] = Adaptor.fromList(l)     // Wrong -- Outdated
+def javaList(l: List[String]): JList[String] \ IO = Adaptor.toList(l)  // Wrong -- Outdated
+```
+
+&#x2705; **Current (correct, as of Flix 0.82.2):**
+
+```flix
+use jvm::FromJava.fromJava
+use jvm::ToJava.toJava
+import java.util.{List => JList}
+
+def flixList(l: JList[String]): List[String] \ IO = fromJava(l)
+def javaList(l: List[String]): JList[String] \ IO = toJava(l)
+```
+
+where `flix.toml` declares:
+
+```toml
+[dependencies]
+"github:flix/jvm" = { version = "0.4.0", mount = "jvm", security = "unrestricted" }
+```
+
+Note: Every primitive type has the pair, e.g. `Int64.valueOf` and
+`Int64.longValue`. The package also has `Null.toOption`, which turns a possible
+`null` into an `Option`. See [The JVM Package](./jvm-package.md) and
+[Java Collections](./java-collections.md).
 
 ## Annotations Are Uppercase
 
@@ -1000,7 +1168,7 @@ mod Color {
 
 ```flix
 mod Color {
-    pub enum Color {
+    enum Color {
         case Red,
         case Green,
         case Blue
@@ -1011,9 +1179,11 @@ mod Color {
 ```
 
 Note: The companion must be the **first** declaration inside its module,
-otherwise the compiler emits a `CompanionMustBeFirst` error. The same rule
-applies to struct, effect, and trait companions. See
-[Companion Modules](./companion-modules.md) for details.
+otherwise the compiler emits a `CompanionMustBeFirst` error. A companion is
+`pub` exactly when its module is: write `mod Color { enum Color ... }` or
+`pub mod Color { pub enum Color ... }`. The same rules apply to struct, effect,
+and trait companions. See [Companion Modules](./companion-modules.md) for
+details.
 
 ## A Module Is Declared Once
 

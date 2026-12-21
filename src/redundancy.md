@@ -26,13 +26,19 @@ def main(): Unit \ IO =
 エラーメッセージは次のとおりです：
 
 ```
-❌ -- Redundancy Error -------------------------------------------------- Main.flix
+-- Redundancy Error [E8736] -------------------------------------- src/Main.flix
 
 >> Unused local variable 'y'. The variable is not referenced within its scope.
 
 3 |     let y = 456;
             ^
             unused local variable.
+
+Explanation: Flix does not allow unused local variables.
+An unused local variable can be prefixed with an underscore to suppress
+this error. For example:
+
+    let _y = <exp>
 ```
 
 未使用のローカル変数は、アンダースコア `_` を接頭辞として付けることで、このエラーを抑制できます。例えば、`y` を `_y` に置き換えると、上記のプログラムはコンパイルできます：
@@ -60,19 +66,21 @@ def main(): Unit \ IO =
 エラーメッセージは次のとおりです：
 
 ```
-❌ -- Redundancy Error -------------------------------------------------- Main.flix
+-- Redundancy Error [E7736] -------------------------------------- src/Main.flix
 
->> Shadowed variable 'x'.
-
-3 |     let x = 456;
-            ^
-            shadowing variable.
-
-The shadowed variable was declared here:
+>> Shadowed name 'x'.
 
 2 |     let x = 123;
             ^
-            shadowed variable.
+            shadowed name.
+
+The shadowing name was declared here:
+
+3 |     let x = 456;
+            ^
+            shadowing name.
+
+...
 ```
 
 
@@ -85,22 +93,23 @@ Flix は、結果が破棄される*純粋な*式を含むプログラムを拒�
 
 ```flix
 def main(): Unit \ IO =
-    123 + 456;
+    List.forEach(_ -> (), List#{1, 2, 3});
     println("Hello World!")
 ```
 
 エラーメッセージは次のとおりです：
 
 ```
-❌ -- Redundancy Error -------------------------------------------------- Main.flix
+-- Redundancy Error [E8956] -------------------------------------- src/Main.flix
 
->> Useless expression: It has no side-effect(s) and its result is discarded.
+>> Useless expression: It is pure and its result is discarded.
 
-2 |     123 + 456;
-        ^^^^^^^^^
+2 |     List.forEach(_ -> (), List#{1, 2, 3});
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
         useless expression.
 
-The expression has type 'Int32'
+Explanation: A useless expression is pure and its result is not used.
+Either use the result or remove the expression.
 ```
 
 副作用を持たず、かつ結果も使用されない式は疑わしいものです。なぜなら、その式はプログラムの意味を変えることなく、そのまま削除できてしまうからです。
@@ -136,13 +145,19 @@ def main(): Unit \ IO =
 with the message:
 
 ```
-❌ -- Redundancy Error -------------------------------------------------- Main.flix
+-- Redundancy Error [E8736] -------------------------------------- src/Main.flix
 
 >> Unused local variable 'y'. The variable is not referenced within its scope.
 
 3 |     let y = 456;
             ^
             unused local variable.
+
+Explanation: Flix does not allow unused local variables.
+An unused local variable can be prefixed with an underscore to suppress
+this error. For example:
+
+    let _y = <exp>
 ```
 
 Unused local variables can be prefixed by an underscore `_` to suppress the error.
@@ -171,19 +186,21 @@ def main(): Unit \ IO =
 with the message:
 
 ```
-❌ -- Redundancy Error -------------------------------------------------- Main.flix
+-- Redundancy Error [E7736] -------------------------------------- src/Main.flix
 
->> Shadowed variable 'x'.
-
-3 |     let x = 456;
-            ^
-            shadowing variable.
-
-The shadowed variable was declared here:
+>> Shadowed name 'x'.
 
 2 |     let x = 123;
             ^
-            shadowed variable.
+            shadowed name.
+
+The shadowing name was declared here:
+
+3 |     let x = 456;
+            ^
+            shadowing name.
+
+...
 ```
 
 
@@ -196,22 +213,23 @@ For example, the following program is rejected:
 
 ```flix
 def main(): Unit \ IO =
-    123 + 456;
+    List.forEach(_ -> (), List#{1, 2, 3});
     println("Hello World!")
 ```
 
 with the message:
 
 ```
-❌ -- Redundancy Error -------------------------------------------------- Main.flix
+-- Redundancy Error [E8956] -------------------------------------- src/Main.flix
 
->> Useless expression: It has no side-effect(s) and its result is discarded.
+>> Useless expression: It is pure and its result is discarded.
 
-2 |     123 + 456;
-        ^^^^^^^^^
+2 |     List.forEach(_ -> (), List#{1, 2, 3});
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
         useless expression.
 
-The expression has type 'Int32'
+Explanation: A useless expression is pure and its result is not used.
+Either use the result or remove the expression.
 ```
 
 An expression that has no side-effect and whose result is unused is suspicious,

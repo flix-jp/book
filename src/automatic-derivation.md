@@ -25,10 +25,10 @@ enum Shape with Eq, Order {
 
 ```flix
 def main(): Unit \ IO = 
-    println(Circle(123) == Circle(123)); // `true` を出力
-    println(Circle(123) != Square(123)); // `true` を出力
-    println(Circle(123) <= Circle(123)); // `true` を出力
-    println(Circle(456) <= Square(123))  // `true` を出力
+    println(Shape.Circle(123) == Shape.Circle(123)); // `true` を出力
+    println(Shape.Circle(123) != Shape.Square(123)); // `true` を出力
+    println(Shape.Circle(123) <= Shape.Circle(123)); // `true` を出力
+    println(Shape.Circle(456) <= Shape.Square(123))  // `true` を出力
 ```
 
 > **注意**: `Eq` と `Order` の自動導出には、`enum` の内部の型自身が `Eq` と
@@ -50,9 +50,9 @@ enum Shape with ToString {
 
 ```flix
 def main(): Unit \ IO = 
-    let c = Circle(123);
-    let s = Square(123);
-    let r = Rectangle(123, 456);
+    let c = Shape.Circle(123);
+    let s = Shape.Square(123);
+    let r = Shape.Rectangle(123, 456);
     println("A ${c}, ${s}, and ${r} walk into a bar.")
 ```
 
@@ -73,7 +73,7 @@ enum Shape with Coerce {
 }
 
 def main(): Unit \ IO =
-    let c = Circle(123);
+    let c = Shape.Circle(123);
     println("The radius is ${coerce(c)}")
 ```
 
@@ -90,15 +90,16 @@ enum Shape with Coerce {
 Flix コンパイラはコンパイルエラーを出力します：
 
 ```
-❌ -- Derivation Error --------------------------------------------------
+-- Derivation Error [E0519] -------------------------------------- src/Main.flix
 
 >> Cannot derive 'Coerce' for the non-singleton enum 'Shape'.
 
 1 | enum Shape with Coerce {
                     ^^^^^^
-                    illegal derivation
+                    non-singleton enum
 
-'Coerce' can only be derived for enums with exactly one case.
+Explanation: The 'Coerce' trait can only be derived for
+enums with exactly one case.
 ```
 
 <!--
@@ -129,10 +130,10 @@ declarations:
 
 ```flix
 def main(): Unit \ IO = 
-    println(Circle(123) == Circle(123)); // prints `true`.
-    println(Circle(123) != Square(123)); // prints `true`.
-    println(Circle(123) <= Circle(123)); // prints `true`.
-    println(Circle(456) <= Square(123))  // prints `true`.
+    println(Shape.Circle(123) == Shape.Circle(123)); // prints `true`.
+    println(Shape.Circle(123) != Shape.Square(123)); // prints `true`.
+    println(Shape.Circle(123) <= Shape.Circle(123)); // prints `true`.
+    println(Shape.Circle(456) <= Shape.Square(123))  // prints `true`.
 ```
 
 > **Note**: Automatic derivation of `Eq` and `Order` requires that the inner
@@ -154,9 +155,9 @@ Then we can take advantage of string interpolation and write:
 
 ```flix
 def main(): Unit \ IO = 
-    let c = Circle(123);
-    let s = Square(123);
-    let r = Rectangle(123, 456);
+    let c = Shape.Circle(123);
+    let s = Shape.Square(123);
+    let r = Shape.Rectangle(123, 456);
     println("A ${c}, ${s}, and ${r} walk into a bar.")
 ```
 
@@ -178,7 +179,7 @@ enum Shape with Coerce {
 }
 
 def main(): Unit \ IO =
-    let c = Circle(123);
+    let c = Shape.Circle(123);
     println("The radius is ${coerce(c)}")
 ```
 
@@ -195,14 +196,15 @@ enum Shape with Coerce {
 The Flix compiler emits a compiler error:
 
 ```
-❌ -- Derivation Error --------------------------------------------------
+-- Derivation Error [E0519] -------------------------------------- src/Main.flix
 
 >> Cannot derive 'Coerce' for the non-singleton enum 'Shape'.
 
 1 | enum Shape with Coerce {
                     ^^^^^^
-                    illegal derivation
+                    non-singleton enum
 
-'Coerce' can only be derived for enums with exactly one case.
+Explanation: The 'Coerce' trait can only be derived for
+enums with exactly one case.
 ```
 -->

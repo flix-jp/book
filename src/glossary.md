@@ -12,7 +12,7 @@
 
 ***Checked Cast（検査付きキャスト）.*** コンパイラが正しさを保証する安全なキャストです。実行時に失敗することはありません。
 
-***Effect（エフェクト）.*** Flix は3種類のエフェクトをサポートしています。組み込みエフェクト（例：`IO` や `NonDet`）、リージョンベースのエフェクト、そしてユーザー定義エフェクトです。
+***Effect（エフェクト）.*** Flix は3種類のエフェクトをサポートしています。組み込みエフェクト（例：`IO` や `NonDet`）、ヒープエフェクト（`Read[r]` と `Write[r]`。`r` はリージョン）、そしてユーザー定義エフェクトです。
 
 ***Effect Cast（エフェクトキャスト）.*** 式の*エフェクト*を変更するキャストです。
 
@@ -75,7 +75,8 @@ trait instances can have different associated effects.
 fail at runtime. 
 
 ***Effect.*** Flix supports three types of effects: built-in effects (e.g.
-`IO` and `NonDet`), region-based effects, and user-defined effects.
+`IO` and `NonDet`), heap effects (`Read[r]` and `Write[r]`, where `r` is a
+region), and user-defined effects.
 
 ***Effect Cast.*** A cast that changes the _effect_ of an expression.
 

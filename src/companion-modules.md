@@ -8,7 +8,7 @@
 
 ```flix
 mod Color {
-    pub enum Color {
+    enum Color {
         case Red,
         case Green,
         case Blue
@@ -22,13 +22,15 @@ companion の名前はモジュールからエクスポートされます。つ�
 
 companion は、そのモジュール内の他のどの宣言よりも前に置かなければなりません。そうでない場合、コンパイラはエラーを報告します。
 
+companion は、そのモジュールが公開されている場合に限り公開されます。つまり、`pub mod` の companion は `pub` でなければならず、非公開のモジュールの companion は `pub` にできません。
+
 ## enum のコンパニオン
 
 enum がモジュールの companion として宣言されている場合、その型と case はモジュール全体で自動的に利用可能になります：
 
 ```flix
 mod Color {
-    pub enum Color {
+    enum Color {
         case Red,
         case Green,
         case Blue
@@ -52,12 +54,12 @@ struct もモジュールの companion として宣言できます。struct の�
 
 ```flix
 mod Point {
-    pub struct Point[r] {
+    struct Point[r] {
         x: Int32,
         mut y: Int32
     }
 
-    pub def area(p: Point[r]): Int32 \ r = p->x * p->y
+    pub def area(p: Point[r]): Int32 \ Read[r] = p->x * p->y
 }
 ```
 
@@ -83,7 +85,7 @@ pub mod Fs.Glob {
 
 ```flix
 mod Addable {
-    pub trait Addable[t] {
+    trait Addable[t] {
         pub def add(x: t, y: t): t
     }
 
@@ -127,7 +129,7 @@ For example:
 
 ```flix
 mod Color {
-    pub enum Color {
+    enum Color {
         case Red,
         case Green,
         case Blue
@@ -144,6 +146,9 @@ or as `Color.Color.Red`.
 The companion must appear before any other declaration inside its module.
 Otherwise the compiler raises an error.
 
+A companion is public exactly when its module is: the companion of a `pub mod`
+must be `pub`, and the companion of a private module cannot be.
+
 ## Enum Companions
 
 When an enum is declared as the companion of its module, the type and its
@@ -151,7 +156,7 @@ cases are automatically available throughout the module:
 
 ```flix
 mod Color {
-    pub enum Color {
+    enum Color {
         case Red,
         case Green,
         case Blue
@@ -178,12 +183,12 @@ For example:
 
 ```flix
 mod Point {
-    pub struct Point[r] {
+    struct Point[r] {
         x: Int32,
         mut y: Int32
     }
 
-    pub def area(p: Point[r]): Int32 \ r = p->x * p->y
+    pub def area(p: Point[r]): Int32 \ Read[r] = p->x * p->y
 }
 ```
 
@@ -214,7 +219,7 @@ the companion module to store functionality that is related to the trait:
 
 ```flix
 mod Addable {
-    pub trait Addable[t] {
+    trait Addable[t] {
         pub def add(x: t, y: t): t
     }
 

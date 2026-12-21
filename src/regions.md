@@ -59,7 +59,7 @@ def flatMap(f: a -> List[b] \ ef, l: List[a]): List[b] \ ef =
 たとえば、次は `List.toMutDeque` 関数です：
 
 ```flix
-def toMutDeque(rc: Region[r], l: List[a]): MutDeque[a, r] \ r =
+def toMutDeque(rc: Region[r], l: List[a]): MutDeque[a, r] \ { Read[r], Write[r] } =
     let d = MutDeque.empty(rc);
     foreach (x <- l) {
         MutDeque.pushBack(x, d)
@@ -69,32 +69,36 @@ def toMutDeque(rc: Region[r], l: List[a]): MutDeque[a, r] \ r =
 
 この関数はリージョンハンドル `rc` を受け取り、与えられたリージョン内に新しいミュータブルな両端キュー（deque、`MutDeque`）を確保し、リスト `l` のすべての要素を deque に挿入して、それを返します。
 
+リージョン `r` から読み取るとエフェクト `Read[r]` を持ち、リージョンに書き込む、またはリージョン内に確保するとエフェクト `Write[r]` を持ちます。ここで `toMutDeque` は両方のエフェクトを持ちます。deque を確保しており、かつ `MutDeque.pushBack` がそれを読み書きするからです。リージョンのスコープが終了すると、その `Read` エフェクトと `Write` エフェクトは消滅します。これが、上記の `sort` と `toString` が純粋である理由です。
+
 ## リージョンはスコープを持つ
 
 リージョンと、それに紐づくすべてのメモリは、そのレキシカルスコープより長く生存することはできません。
 
-次のプログラムを考えてみましょう：
+次の関数を考えてみましょう：
 
 ```flix
-def main(): Unit \ IO =
-    let escaped = region rc {
+def escape(): Array[Int32, r] =
+    region rc {
         Array#{1, 2, 3} @ rc
-    };
-    println(escaped)
+    }
 ```
 
 ここでは `Array#{1, 2, 3}` をリージョン `rc` 内に確保し、それを囲んでいるスコープの外へ返そうとしています。Flix コンパイラはこのようなエスケープ違反を検出し、エラーを報告します：
 
 ```
-❌ -- Type Error ----------------------------
+-- Type Error [E6794] -------------------------------------------- src/Main.flix
 
->> The region variable 'rc' escapes its scope.
+>> Unable to unify the types: 'r' and 'rc'.
 
-2 |>     let escaped = region rc {
-3 |>         Array#{1, 2, 3} @ rc
-4 |>     };
+2 |     region rc {
+3 |         Array#{1, 2, 3} @ rc
+4 |     }
 
-region variable escapes.
+mismatched types.
+
+Type One: Array[Int32, r]
+Type Two: Array[Int32, rc]
 ```
 
 <!--
@@ -171,7 +175,7 @@ that allocates and returns a mutable data structure.
 For example, here is the `List.toMutDeque` function:
 
 ```flix
-def toMutDeque(rc: Region[r], l: List[a]): MutDeque[a, r] \ r =
+def toMutDeque(rc: Region[r], l: List[a]): MutDeque[a, r] \ { Read[r], Write[r] } =
     let d = MutDeque.empty(rc);
     foreach (x <- l) {
         MutDeque.pushBack(x, d)
@@ -183,18 +187,23 @@ The function takes a region handle `rc`, allocates a new mutable deque
 (`MutDeq`) in the given region, inserts all elements of the list `l` in the
 deque, and returns it.
 
+Reading from a region `r` has the effect `Read[r]`, and writing to it, or
+allocating in it, has the effect `Write[r]`. Here `toMutDeque` has both: it
+allocates the deque, and `MutDeque.pushBack` reads and writes it. When the scope
+of a region ends, its `Read` and `Write` effects are gone, which is why `sort`
+and `toString` above are pure.
+
 ## Regions are Scoped
 
 Regions and all memory associated with them cannot outlive their lexical scope.
 
-Consider the following program:
+Consider the following function:
 
 ```flix
-def main(): Unit \ IO =
-    let escaped = region rc {
+def escape(): Array[Int32, r] =
+    region rc {
         Array#{1, 2, 3} @ rc
-    };
-    println(escaped)
+    }
 ```
 
 Here we allocate the `Array#{1, 2, 3}` in the region `rc` and try to return it
@@ -202,14 +211,17 @@ outside of its enclosing scope. The Flix compiler detects such escape violations
 and reports an error:
 
 ```
-❌ -- Type Error ----------------------------
+-- Type Error [E6794] -------------------------------------------- src/Main.flix
 
->> The region variable 'rc' escapes its scope.
+>> Unable to unify the types: 'r' and 'rc'.
 
-2 |>     let escaped = region rc {
-3 |>         Array#{1, 2, 3} @ rc
-4 |>     };
+2 |     region rc {
+3 |         Array#{1, 2, 3} @ rc
+4 |     }
 
-region variable escapes.
+mismatched types.
+
+Type One: Array[Int32, r]
+Type Two: Array[Int32, rc]
 ```
 -->

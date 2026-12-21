@@ -18,16 +18,17 @@ Flix と Java の混在したスタイルで書かれた、次のプログラム
 import java.lang.System
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.util.Objects
 import java.util.{Random => JRandom}
 
-def getSecretNumber(): Int32 \ { NonDet, IO } = 
+def getSecretNumber(): Int32 \ IO = 
     let rnd = new JRandom();
     rnd.nextInt()
 
 def readGuess(): Result[String, String] \ IO = 
     let reader = new BufferedReader(new InputStreamReader(System.in));
     let line = reader.readLine();
-    if (Object.isNull(line)) 
+    if (Objects.isNull(line)) 
         Result.Err("no input")
     else 
         Result.Ok(line)
@@ -53,7 +54,7 @@ def gameLoop(secret: Int32): Unit \ IO = {
     }
 }
 
-def main(): Unit \ { NonDet, IO } = 
+def main(): Unit \ IO = 
     let secret = getSecretNumber();
     gameLoop(secret)
 ```
@@ -72,6 +73,7 @@ def main(): Unit \ { NonDet, IO } =
 import java.lang.System
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.util.Objects
 import java.util.{Random => JRandom}
 
 eff Guess {
@@ -107,7 +109,7 @@ def gameLoop(secret: Int32): Unit \ { Guess, Terminal } = {
     }
 }
 
-def main(): Unit \ { NonDet, IO } = 
+def main(): Unit \ IO = 
     run {
         let secret = Secret.getSecret();
         gameLoop(secret)
@@ -119,7 +121,7 @@ def main(): Unit \ { NonDet, IO } =
         def readGuess(_, resume) = 
             let reader = new BufferedReader(new InputStreamReader(System.in));
             let line = reader.readLine();
-            if (Object.isNull(line)) 
+            if (Objects.isNull(line)) 
                 resume(Result.Err("no input"))
             else 
                 resume(Result.Ok(line))
@@ -165,16 +167,17 @@ Consider the following program written in a mixed style of Flix and Java:
 import java.lang.System
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.util.Objects
 import java.util.{Random => JRandom}
 
-def getSecretNumber(): Int32 \ { NonDet, IO } = 
+def getSecretNumber(): Int32 \ IO = 
     let rnd = new JRandom();
     rnd.nextInt()
 
 def readGuess(): Result[String, String] \ IO = 
     let reader = new BufferedReader(new InputStreamReader(System.in));
     let line = reader.readLine();
-    if (Object.isNull(line)) 
+    if (Objects.isNull(line)) 
         Result.Err("no input")
     else 
         Result.Ok(line)
@@ -200,7 +203,7 @@ def gameLoop(secret: Int32): Unit \ IO = {
     }
 }
 
-def main(): Unit \ { NonDet, IO } = 
+def main(): Unit \ IO = 
     let secret = getSecretNumber();
     gameLoop(secret)
 ```
@@ -225,6 +228,7 @@ Here is what we should have done:
 import java.lang.System
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.util.Objects
 import java.util.{Random => JRandom}
 
 eff Guess {
@@ -260,7 +264,7 @@ def gameLoop(secret: Int32): Unit \ { Guess, Terminal } = {
     }
 }
 
-def main(): Unit \ { NonDet, IO } = 
+def main(): Unit \ IO = 
     run {
         let secret = Secret.getSecret();
         gameLoop(secret)
@@ -272,7 +276,7 @@ def main(): Unit \ { NonDet, IO } =
         def readGuess(_, resume) = 
             let reader = new BufferedReader(new InputStreamReader(System.in));
             let line = reader.readLine();
-            if (Object.isNull(line)) 
+            if (Objects.isNull(line)) 
                 resume(Result.Err("no input"))
             else 
                 resume(Result.Ok(line))

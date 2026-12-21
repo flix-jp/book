@@ -4,7 +4,7 @@
 
 > **Note:** このページは少しだけ更新されており、書き直しが予定されています。
 
-Flix には、あらかじめ定義された一連のプリミティブエフェクト（primitive effect）が用意されています。代数エフェクト（algebraic effect）やヒープエフェクト（heap effect）とは異なり、プリミティブエフェクトはハンドルすることができず、スコープから外れることもありません。プリミティブエフェクトは、マシン上で発生する副作用を表します。それは取り消したり、再解釈したりすることはできません。
+Flix には、あらかじめ定義された一連のプリミティブエフェクト（primitive effect）が用意されています。代数エフェクト（algebraic effect）とは異なり、プリミティブエフェクトはハンドルすることができません。また、ヒープエフェクト（heap effect）とは異なり、スコープから外れることもありません。プリミティブエフェクトは、マシン上で発生する副作用を表します。それは取り消したり、再解釈したりすることはできません。
 
 最も重要なプリミティブエフェクトは `IO` エフェクトです。
 
@@ -24,9 +24,9 @@ Flix には、あらかじめ定義された一連のプリミティブエフェ
 > **Note:** This page is slightly updated and pending a rewrite.
 
 Flix comes with a collection of pre-defined primitive effects. Unlike algebraic
-and heap effects, primitive effects cannot be handled and never go out of scope.
-A primitive effect represents a side-effect that happens on the machine. It
-cannot be undone or reinterpreted.
+effects, primitive effects cannot be handled, and unlike heap effects, they
+never go out of scope. A primitive effect represents a side-effect that happens
+on the machine. It cannot be undone or reinterpreted.
 
 The most important primitive effect is the `IO` effect.
 

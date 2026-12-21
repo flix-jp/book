@@ -51,17 +51,17 @@ def main(): Unit \ IO =
         printFruits(fruits)
     }
 
-def sweetFruits(rc: Region[r]): MutList[String, r] \ r =
+def sweetFruits(rc: Region[r]): MutList[String, r] \ { Read[r], Write[r] } =
     MutList.empty(rc) !>
     MutList.push("Apple") !>
     MutList.push("Pear") !>
     MutList.push("Mango")
 
-def printFruits(fruits: MutList[String, r]): Unit \ r + IO =
+def printFruits(fruits: MutList[String, r]): Unit \ { Read[r], IO } =
     MutList.forEach(println, fruits)
 ```
 
-ここで `main` 関数は新しいリージョン `rc` を導入します。このリージョンを `sweetFruits` に渡し、`sweetFruits` は新しいフルーツのミュータブルなリストを作成して返します。`sweetFruits` は `rc` を使ってミュータブルなメモリを確保するため、エフェクト `r` を持つことに注意してください。`printFruits` はフルーツのミュータブルなリストを受け取り、それらを出力します。この関数は `r` 内のミュータブルなメモリから読み取るためエフェクト `r` を持ち、また端末に出力するためエフェクト `IO` を持つことに注意してください。
+ここで `main` 関数は新しいリージョン `rc` を導入します。このリージョンを `sweetFruits` に渡し、`sweetFruits` は新しいフルーツのミュータブルなリストを作成して返します。`sweetFruits` は `rc` を使ってリストを確保し、`MutList.push` が読み取りと書き込みの両方を行うため、エフェクト `Read[r]` と `Write[r]` を持つことに注意してください。`printFruits` はフルーツのミュータブルなリストを受け取り、それらを出力します。この関数は `r` 内のミュータブルなメモリから読み取るためエフェクト `Read[r]` を持ち、また端末に出力するためエフェクト `IO` を持つことに注意してください。
 
 <!--
 # Mutable Collections
@@ -119,20 +119,21 @@ def main(): Unit \ IO =
         printFruits(fruits)
     }
 
-def sweetFruits(rc: Region[r]): MutList[String, r] \ r =
+def sweetFruits(rc: Region[r]): MutList[String, r] \ { Read[r], Write[r] } =
     MutList.empty(rc) !>
     MutList.push("Apple") !>
     MutList.push("Pear") !>
     MutList.push("Mango")
 
-def printFruits(fruits: MutList[String, r]): Unit \ r + IO =
+def printFruits(fruits: MutList[String, r]): Unit \ { Read[r], IO } =
     MutList.forEach(println, fruits)
 ```
 
 Here the `main` function introduces a new region `rc`. We pass this region to
 `sweetFruits` which creates and returns a new mutable list of fruits. Note that
-`sweetFruits` has the effect `r` since it allocates mutable memory using `rc`.
-The `printFruits` takes a mutable list of fruits and prints them. Note that this
-function has effect `r` since it reads from mutable memory in `r` and it has
-effect `IO` since it prints to the terminal.
+`sweetFruits` has the effects `Read[r]` and `Write[r]` since it allocates the
+list using `rc` and `MutList.push` both reads and writes it. The `printFruits`
+takes a mutable list of fruits and prints them. Note that this function has
+effect `Read[r]` since it reads from mutable memory in `r` and it has effect
+`IO` since it prints to the terminal.
 -->

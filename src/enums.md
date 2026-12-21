@@ -22,7 +22,7 @@ enum Weekday {
 
 ここで `Monday`、`Tuesday` などは enum の*コンストラクタ*と呼ばれます。
 
-曜日は `Monday` または `Weekday.Monday` のように参照できます。後者は、似た名前のコンストラクタを持つ複数の enum がスコープ内にある場合に必要になります。
+曜日は `Weekday.Monday` のように参照します。あるいは `use Weekday.Monday` とした後であれば `Monday` のように参照できます。
 
 パターンマッチングを使って enum 値を分解できます。例えば：
 
@@ -169,10 +169,8 @@ enum Weekday {
 Here `Monday`, `Tuesday` and so on are referred to as
 the *constructors* of the enum.
 
-We can refer to a weekday as `Monday` or
-`Weekday.Monday`.
-The latter is required if we have multiple enums in
-scope with similarly named constructors.
+We refer to a weekday as `Weekday.Monday`, or as
+`Monday` after `use Weekday.Monday`.
 
 We can use pattern matching to destruct an enum
 value.

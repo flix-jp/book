@@ -18,13 +18,13 @@ def main(): Unit \ IO =
 
 デフォルトハンドラを持つエフェクトは、Flix コンパイラによって自動的に `IO` へと変換されます。詳細は[デフォルトハンドラ](./default-handlers.md)を参照してください。
 
-例えば、main では `Env` と `Exit` エフェクトを使うことができます：
+例えば、main では `Env` と `Exit` エフェクトを `IO` と組み合わせて使うことができます：
 
 ```flix
 use Sys.Env
 use Sys.Exit
 
-def main(): Unit \ { Env, Exit } =
+def main(): Unit \ { Env, Exit, IO } =
     let args = Env.getArgs();
     match List.head(args) {
         case None    =>
@@ -84,13 +84,13 @@ The `main` function can use any combination of:
 Effects with default handlers are automatically translated into `IO` by the Flix
 compiler. See [Default Handlers](./default-handlers.md) for details.
 
-For example, main can use the `Env` and `Exit` effects:
+For example, main can use the `Env` and `Exit` effects together with `IO`:
 
 ```flix
 use Sys.Env
 use Sys.Exit
 
-def main(): Unit \ { Env, Exit } =
+def main(): Unit \ { Env, Exit, IO } =
     let args = Env.getArgs();
     match List.head(args) {
         case None    =>

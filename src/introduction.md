@@ -70,15 +70,15 @@ def main(): Unit \ IO =
 /// リージョンはミュータビリティを宣言されたスコープにカプセル化する
 ///
 def deduplicate(l: List[a]): List[a] with Order[a] =
-    /// 新しいリージョン `rc` を宣言する
+    // 新しいリージョン `rc` を宣言する
     region rc {
 
-        /// リージョン `r` に新しい `MutSet` を作成する
-        /// これは `l` 内のユニークな要素を追跡するために使用される
+        // リージョン `r` に新しい `MutSet` を作成する
+        // これは `l` 内のユニークな要素を追跡するために使用される
         let s = MutSet.empty(rc);
 
-        /// `filter` の呼び出しで使用されるラムダは
-        /// リージョンがなければ不純になる
+        // `filter` の呼び出しで使用されるラムダは
+        // リージョンがなければ不純になる
         List.filter(x -> {
             if (MutSet.memberOf(x, s))
                 false // `x` は既に出現済み
@@ -287,16 +287,16 @@ Here is an example that uses **region-based local mutation**:
 /// Regions encapsulate mutability to its declared scope.
 ///
 def deduplicate(l: List[a]): List[a] with Order[a] =
-    /// Declare a new region `rc`.
+    // Declare a new region `rc`.
     region rc {
 
-        /// Create a new `MutSet` at region `r`.
-        /// This will be used to keep track of
-        /// unique elements in `l`.
+        // Create a new `MutSet` at region `r`.
+        // This will be used to keep track of
+        // unique elements in `l`.
         let s = MutSet.empty(rc);
 
-        /// The lambda used in the call to `filter`
-        /// would be impure without a region.
+        // The lambda used in the call to `filter`
+        // would be impure without a region.
         List.filter(x -> {
             if (MutSet.memberOf(x, s))
                 false // `x` has already been seen.

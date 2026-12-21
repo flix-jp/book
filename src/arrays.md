@@ -4,7 +4,7 @@
 
 Flix は、ミュータブル(可変)な _スコープ付き_ 配列(Array)をサポートしています。配列とは、同じ型を共有する固定長でミュータブルな要素の列です。配列はメモリ上に連続して配置されます。配列はミュータブルであるため、その要素は時間とともに変化し得ます。ただし、いったん作成すると、配列の長さは変更できません。
 
-Flix では、配列の型は `Array[t, r]` です。ここで `t` は要素の型、`r` はそのリージョン(region)です。Flix のすべての可変メモリと同様に、すべての配列はいずれかのリージョンに属さなければなりません。配列の読み取りと書き込みは _エフェクトを持つ_ 操作です。たとえば、型 `Array[t, r]` の配列から要素を読み取る操作はエフェクト `r` を持ちます。同様に、リージョン内で配列を作成する操作もエフェクトを持つ操作です。
+Flix では、配列の型は `Array[t, r]` です。ここで `t` は要素の型、`r` はそのリージョン(region)です。Flix のすべての可変メモリと同様に、すべての配列はいずれかのリージョンに属さなければなりません。配列の読み取りと書き込みは _エフェクトを持つ_ 操作です。たとえば、型 `Array[t, r]` の配列から要素を読み取る操作はエフェクト `Read[r]` を持ちます。同様に、リージョン内で配列を作成する操作もエフェクトを持つ操作であり、エフェクト `Write[r]` を持ちます。
 
 配列は _常に_ アンボックス化(unboxed)されています。たとえば、型 `Array[Int32, r]` の配列は、プリミティブな32ビット整数の列として表現されます。すなわち JVM の用語で言えば、その配列は `int[]` として表現されます。Flix はプリミティブな整数を `java.lang.Integer` オブジェクトとしてボックス化することは決してありませんが、それでもジェネリックなコレクションや関数の中でプリミティブを使うことは許可しています。これは他の種類のプリミティブやプリミティブの配列についても同様です。
 
@@ -148,8 +148,8 @@ In Flix, the type of an array is `Array[t, r]` where `t` is the type of its
 elements and `r` is its region. Like all mutable memory in Flix, every array
 must belong to some region. Reading from and writing to arrays are _effectful_
 operations. For example, reading an element from an array of type `Array[t, r]`
-has the effect `r`. Likewise, creating an array in a region is also an effectful
-operation.
+has the effect `Read[r]`. Likewise, creating an array in a region is also an
+effectful operation: it has the effect `Write[r]`.
 
 Arrays are _always_ unboxed. For example, an array of type `Array[Int32, r]` is
 represented as a sequence of primitive 32-bit integers, i.e., in JVM

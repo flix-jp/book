@@ -46,6 +46,8 @@ security context は推移的に適用されます。ある依存関係の secur
 
 > **警告:** `unrestricted` は、依存関係と、それが依存するすべてのものが*何でも*できてしまうため、可能な限り避けてください。`unrestricted` な依存関係を含むコードは、ビルドやコンパイルをするだけでもサプライチェーン攻撃にさらされる可能性があります。
 
+[JVM パッケージ](./jvm-package.md)のような、Java を呼び出すために存在するパッケージは、Java のクラスをインポートするため、`unrestricted` でなければなりません。
+
 ## エフェクトを必要とするライブラリを書く <a name="writing-a-library-that-needs-effects"></a>
 
 エフェクトを必要とする Flix ライブラリの作者である場合のベストプラクティスは、`IO` エフェクトを直接使うのではなく独自のカスタムエフェクトを導入し、ライブラリを 2 つのパッケージに分割することです：
@@ -135,6 +137,9 @@ to `plain`. It provides the best balance between flexibility and safety.
 > everything it depends on — to do *anything*. Even building or compiling code that
 > includes `unrestricted` dependencies can by itself expose us to a supply-chain
 > attack.
+
+A package that exists to call Java, such as the [JVM package](./jvm-package.md),
+must be `unrestricted`, because it imports Java classes.
 
 ## Writing a Library that Needs Effects
 

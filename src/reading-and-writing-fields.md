@@ -21,12 +21,12 @@ def area(p: Point): Int32 \ IO = p.x * p.y
 ```flix
 import java.lang.Math
 
-def area(radius: Float64): Float64 = (unsafe Math.PI) * radius * radius
+def area(radius: Float64): Float64 = Math.PI * radius * radius
 ```
 
 ここでは `java.lang.Math` クラスをインポートし、静的な `PI` フィールドにアクセスしています。
 
-`PI` フィールドは決して変化しないことが分かっているため、`unsafe` を使ってエフェクトをキャストして取り除いています。
+`PI` フィールドは `final` であるため、読み取りは純粋です。`final` ではない静的フィールドを読み取る場合は、`IO` エフェクトを持ちます。
 
 <!--
 # Reading and Writing Fields
@@ -51,10 +51,11 @@ We can read a static field as follows:
 ```flix
 import java.lang.Math
 
-def area(radius: Float64): Float64 = (unsafe Math.PI) * radius * radius
+def area(radius: Float64): Float64 = Math.PI * radius * radius
 ```
 
 We import the `java.lang.Math` class and then we access the static `PI` field. 
 
-We know that the `PI` field will never change, hence we cast away the effect with `unsafe`.
+The `PI` field is `final`, hence reading it is pure. Reading a static field that
+is not `final` has the `IO` effect.
 -->

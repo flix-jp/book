@@ -30,25 +30,30 @@ instance Dividable[Int32] {
 
 ```flix
 pub eff DivByZero {
-    pub def raise(): Void
+    def raise(): Void
 }
 
 instance Dividable[Int32] {
     pub def div(x: Int32, y: Int32): Int32 \ DivByZero = 
         if (y == 0) DivByZero.raise() else x / y
 }
-````
+```
 
 しかし残念ながら、これはうまくいきません：
 
 ```
-❌ -- Type Error --------------------------------------------------
+-- Instance Error [E2518] ---------------------------------------- src/Main.flix
 
->> Mismatched signature 'div' required by 'Dividable'.
+>> Mismatched signature 'div' in instance declaration for trait 'Dividable'.
 
 14 |     pub def div(x: Int32, y: Int32): Int32 \ DivByZero = 
                  ^^^
-...
+                 signature mismatch
+
+Expected: Int32 -> (Int32 -> Int32) with Dividable[Int32]
+Actual:   Int32 -> (Int32 -> Int32 \ DivByZero) with Dividable[Int32]
+
+Explanation: The implementation must match the signature declared in the trait.
 ```
 
 コンパイラが説明しているとおり、問題はトレイト `Dividable` における `div` の定義が純粋（pure）として宣言されていることです。そのため、例外を発生させることは許されません。`Dividable.div` のシグネチャを変更することもできますが、それは `Float32` インスタンスにとって問題になります。なぜなら、`Float32` のゼロ除算は `NaN` を返すのであって、例外を発生させないからです。
@@ -66,7 +71,7 @@ trait Dividable[t] {
 
 ```flix
 instance Dividable[Float32] {
-    type Aef = { Pure } // 例外なし。ゼロ除算は NaN を返します。
+    type Aef = {} // 例外なし。ゼロ除算は NaN を返します。
     pub def div(x: Float32, y: Float32): Float32 = x / y
 }
 
@@ -81,73 +86,41 @@ instance Dividable[Int32] {
 
 関連エフェクトは、リージョンと組み合わせて使いたくなることがよくあります。
 
-以前登場した `ForEach` トレイトがあるとします：
+標準ライブラリにある `ForEach` トレイトを思い出してください：
 
 ```flix
 trait ForEach[t] {
-    type Elm
-    pub def forEach(f: ForEach.Elm[t] -> Unit \ ef, x: t): Unit \ ef
+    type Elm: Type
+    type Aef: Eff = {}
+    pub def forEach(f: ForEach.Elm[t] -> Unit \ ef, t: t): Unit \ ef + ForEach.Aef[t]
 }
 ```
 
-これまで見てきたように、このトレイトは例えば `List[t]` や `Map[k, v]` に対して実装できます。しかし、`MutList[t, r]` や `MutSet[t, r]` などに対して実装したい場合はどうでしょうか。試してみましょう：
+このトレイトには、`List[a]` や `Map[k, v]` のようなイミュータブルなコレクションに対するインスタンスだけでなく、`MutList[a, r]` や `MutSet[a, r]` のようなミュータブルなコレクションに対するインスタンスもあります。ミュータブルなコレクションを走査すると、ヒープからの読み取りが発生します。たとえば `MutList.forEach` には `Read[r]` エフェクトがあります。もし `forEach` のシグネチャが関数 `f` の `ef` エフェクトしか許可していなければ、`MutList[a, r]` に対するインスタンスを定義することはできません。これが、このトレイトが関連エフェクト `Aef` を持つ理由です。各インスタンスは、自分のコレクションを走査する際のエフェクトを指定します。
+
+`Aef` がエフェクトであることを、カインド注釈(Kind annotation) `Aef: Eff` によって指定する必要があります。カインドを指定しない場合はデフォルトで `Type` になりますが、ここで求めているのはそれではありません。また、このトレイトは `Aef` にデフォルト値 `{}` を与えているため、`Aef` を定義しないインスタンスは純粋になります。
+
+`List[a]` のインスタンスは、このデフォルトを使用します：
 
 ```flix
-instance ForEach[MutList[t, r]] {
-    type Elm = t
-    pub def forEach(f: t -> Unit \ ef, x: MutList[t, r]): Unit \ ef = 
-        MutList.forEach(f, x)
+instance ForEach[List[a]] {
+    type Elm = a
+    pub def forEach(f: a -> Unit \ ef, t: List[a]): Unit \ ef = List.forEach(f, t)
 }
 ```
 
-しかし、Flix は次のように報告します：
-
-```
-❌ -- Type Error -------------------------------------------------- 
-
->> Unable to unify the effect formulas: 'ef' and 'ef + r'.
-
-9 |         MutList.forEach(f, x)
-            ^^^^^^^^^^^^^^^^^^^^^
-            mismatched effect formulas.
-```
-
-問題は、`MutList.forEach` がリージョン `r` におけるエフェクトを持っているのに対して、トレイトの `forEach` のシグネチャは関数 `f` に由来する `ef` エフェクトしか許可していないことです。
-
-`ForEach` トレイトを関連エフェクトで拡張することで、この問題を解決できます：
+一方、`MutList[a, r]` のインスタンスでは `Aef` を定義します：
 
 ```flix
-trait ForEach[t] {
-    type Elm
-    type Aef: Eff
-    pub def forEach(f: ForEach.Elm[t] -> Unit \ ef, x: t): Unit \ ef + ForEach.Aef[t]
+instance ForEach[MutList[a, r]] {
+    type Elm = a
+    type Aef = Read[r]
+    pub def forEach(f: a -> Unit \ ef, l: MutList[a, r]): Unit \ ef + Read[r] =
+        MutList.forEach(f, l)
 }
 ```
 
-`Aef` がエフェクトであることを、カインド注釈(Kind annotation) `Aef: Eff` によって指定する必要があります。カインドを指定しない場合はデフォルトで `Type` になりますが、ここで求めているのはそれではありません。
-
-更新した `ForEach` トレイトを使えば、`List[t]` と `MutList[t]` の両方に対して実装できます：
-
-```flix
-instance ForEach[List[t]] {
-    type Elm = t
-    type Aef = { Pure }
-    pub def forEach(f: t -> Unit \ ef, x: List[t]): Unit \ ef = List.forEach(f, x)
-}
-```
-
-そして、
-
-```flix
-instance ForEach[MutList[t, r]] {
-    type Elm = t
-    type Aef = { r }
-    pub def forEach(f: t -> Unit \ ef, x: MutList[t, r]): Unit \ ef + r = 
-        MutList.forEach(f, x)
-}
-```
-
-`List[t]` の実装では関連エフェクトが純粋であると指定しているのに対し、`MutList[t, r]` の実装ではリージョン `r` におけるヒープエフェクトがあると指定していることに注目してください。
+`List[a]` のインスタンスは純粋である一方、`MutList[a, r]` のインスタンスはリージョン `r` にヒープエフェクトがあることを指定していることに注目してください。
 
 <!--
 # Associated Effects
@@ -158,7 +131,7 @@ _effects_ work in the same manner, but concern effects.
 
 We motivate the need for associated effects with a simple example.
 
-We can define a trait for types that can be divded:
+We can define a trait for types that can be divided:
 
 ```flix
 trait Dividable[t] {
@@ -183,25 +156,30 @@ it tracked by the type and effect system. We would like to write:
 
 ```flix
 pub eff DivByZero {
-    pub def raise(): Void
+    def raise(): Void
 }
 
 instance Dividable[Int32] {
     pub def div(x: Int32, y: Int32): Int32 \ DivByZero = 
         if (y == 0) DivByZero.raise() else x / y
 }
-````
+```
 
 But unfortunately this does not quite work:
 
 ```
-❌ -- Type Error --------------------------------------------------
+-- Instance Error [E2518] ---------------------------------------- src/Main.flix
 
->> Mismatched signature 'div' required by 'Dividable'.
+>> Mismatched signature 'div' in instance declaration for trait 'Dividable'.
 
 14 |     pub def div(x: Int32, y: Int32): Int32 \ DivByZero = 
                  ^^^
-...
+                 signature mismatch
+
+Expected: Int32 -> (Int32 -> Int32) with Dividable[Int32]
+Actual:   Int32 -> (Int32 -> Int32 \ DivByZero) with Dividable[Int32]
+
+Explanation: The implementation must match the signature declared in the trait.
 ```
 
 The problem, as the compiler explains, is that the definition of `div` in the
@@ -225,7 +203,7 @@ and we re-implement the instances for `Float32` and `Int32`:
 
 ```flix
 instance Dividable[Float32] {
-    type Aef = { Pure } // No exception, div-by-zero yields NaN.
+    type Aef = {} // No exception, div-by-zero yields NaN.
     pub def div(x: Float32, y: Float32): Float32 = x / y
 }
 
@@ -240,80 +218,49 @@ instance Dividable[Int32] {
 
 We often want to use associated effects in combination with regions.
 
-Assume we have the `ForEach` trait from before:
+Recall the `ForEach` trait from the Standard Library:
 
 ```flix
 trait ForEach[t] {
-    type Elm
-    pub def forEach(f: ForEach.Elm[t] -> Unit \ ef, x: t): Unit \ ef
+    type Elm: Type
+    type Aef: Eff = {}
+    pub def forEach(f: ForEach.Elm[t] -> Unit \ ef, t: t): Unit \ ef + ForEach.Aef[t]
 }
 ```
 
-As we have seen, we can implement it for e.g. `List[t]` but also `Map[k, v]`.
-But what if we wanted to implement it for e.g. `MutList[t, r]` or `MutSet[t,
-r]`. We can try: 
-
-```flix
-instance ForEach[MutList[t, r]] {
-    type Elm = t
-    pub def forEach(f: t -> Unit \ ef, x: MutList[t, r]): Unit \ ef = 
-        MutList.forEach(f, x)
-}
-```
-
-But Flix reports:
-
-```
-❌ -- Type Error -------------------------------------------------- 
-
->> Unable to unify the effect formulas: 'ef' and 'ef + r'.
-
-9 |         MutList.forEach(f, x)
-            ^^^^^^^^^^^^^^^^^^^^^
-            mismatched effect formulas.
-```
-
-The problem is that `MutList.forEach` has an effect in the region `r`, but the
-signature of `forEach` in the trait only permits the `ef` effect from the
-function `f`. 
-
-We can solve the problem by extending the `ForEach` trait with an associated effect:
-
-```flix
-trait ForEach[t] {
-    type Elm
-    type Aef: Eff
-    pub def forEach(f: ForEach.Elm[t] -> Unit \ ef, x: t): Unit \ ef + ForEach.Aef[t]
-}
-```
+The trait has instances for immutable collections, such as `List[a]` and
+`Map[k, v]`, but also for mutable collections, such as `MutList[a, r]` and
+`MutSet[a, r]`. Iterating through a mutable collection reads from the heap: for
+example, `MutList.forEach` has the effect `Read[r]`. If the signature of
+`forEach` only permitted the effect `ef` of the function `f`, there could be no
+instance for `MutList[a, r]`. This is why the trait has the associated effect
+`Aef`: each instance specifies the effect of iterating through its collection.
 
 We must specify that `Aef` is an effect with the kind annotation `Aef: Eff`. If
 we don't specify the kind then it defaults to `Type` which is not what we want
-here. 
+here. The trait also gives `Aef` the default `{}`, so an instance that does not
+define `Aef` is pure.
 
-With the updated `ForEach` trait, we can implement it for both `List[t]` and
-`MutList[t]`:
+The instance for `List[a]` uses the default:
 
 ```flix
-instance ForEach[List[t]] {
-    type Elm = t
-    type Aef = { Pure }
-    pub def forEach(f: t -> Unit \ ef, x: List[t]): Unit \ ef = List.forEach(f, x)
+instance ForEach[List[a]] {
+    type Elm = a
+    pub def forEach(f: a -> Unit \ ef, t: List[a]): Unit \ ef = List.forEach(f, t)
 }
 ```
 
-and 
+whereas the instance for `MutList[a, r]` defines `Aef`:
 
 ```flix
-instance ForEach[MutList[t, r]] {
-    type Elm = t
-    type Aef = { r }
-    pub def forEach(f: t -> Unit \ ef, x: MutList[t, r]): Unit \ ef + r = 
-        MutList.forEach(f, x)
+instance ForEach[MutList[a, r]] {
+    type Elm = a
+    type Aef = Read[r]
+    pub def forEach(f: a -> Unit \ ef, l: MutList[a, r]): Unit \ ef + Read[r] =
+        MutList.forEach(f, l)
 }
 ```
 
-Notice how the implementation for `List[t]` specifies that the associated effect
-is pure, whereas the implementation for `MutList[t, r]` specifies that there is
-a heap effect in region `r`. 
+Notice how the instance for `List[a]` is pure, whereas the instance for
+`MutList[a, r]` specifies that there is a heap effect in region `r`.
 -->

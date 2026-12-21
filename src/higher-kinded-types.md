@@ -4,32 +4,29 @@
 
 Flix は[高カインド型(Higher-kinded types)](https://en.wikipedia.org/wiki/Kind_(type_theory))をサポートしています。そのため、トレイトは*型コンストラクタ(Type constructor)*を抽象化できます。
 
-例えば、`t[a]` という形をした任意のコレクションに対する反復処理を表現するトレイトを書くことができます。ここで、`t` はカインド `Type -> Type` の型コンストラクタであり、`a` はカインド `Type` の要素型です：
+例えば、標準ライブラリの `Functor` トレイトは、`m[a]` という形をした任意のコレクションに対する map 処理を表現しています。ここで、`m` はカインド `Type -> Type` の型コンストラクタであり、`a` はカインド `Type` の要素型です：
 
 ```flix
-trait ForEach[t: Type -> Type] {
-    pub def forEach(f: a -> Unit \ ef, x: t[a]): Unit \ ef
+trait Functor[m: Type -> Type] {
+    pub def map(f: a -> b \ ef, x: m[a]): m[b] \ ef
 }
 ```
 
-高カインド型を使うには、Flix はカインド注釈(Kind annotation)を書くことを*要求*します。つまり、`ForEach` が型コンストラクタを抽象化していることを Flix に伝えるために、`t: Type -> Type` と書く必要がありました。
+高カインド型を使うには、Flix はカインド注釈(Kind annotation)を書くことを*要求*します。つまり、`Functor` が型コンストラクタを抽象化していることを Flix に伝えるために、トレイトは `m: Type -> Type` と宣言する必要があります。
 
-`ForEach` トレイトのインスタンスを `Option` に対して実装できます：
+`Functor` はすでに定義されているため、私たち自身が定義する必要はありません。標準ライブラリは `Option` に対して `Functor` を実装しています：
 
 ```flix
-instance ForEach[Option] {
-    pub def forEach(f: a -> Unit \ ef, o: Option[a]): Unit \ ef = match o {
-        case None    => ()
-        case Some(x) => f(x)
-    }
+instance Functor[Option] {
+    pub def map(f: a -> b \ ef, o: Option[a]): Option[b] \ ef = Option.map(f, o)
 }
 ```
 
-また、`List` に対するインスタンスも実装できます：
+また、`List` に対しても実装しています：
 
 ```flix
-instance ForEach[List] {
-    pub def forEach(f: a -> Unit \ ef, l: List[a]): Unit \ ef = List.forEach(f, l)
+instance Functor[List] {
+    pub def map(f: a -> b \ ef, l: List[a]): List[b] \ ef = List.map(f, l)
 }
 ```
 
@@ -73,34 +70,19 @@ Flix が明示的なカインド注釈を要求するのは、次の 4 つの状
 
 実際のところ、高カインド型と関連型は、よく似た抽象を定義するために使うことができます。
 
-例えば、これまで見てきたように、`ForEach` トレイトは 2 つの異なる方法で定義できます。
-
-*高カインド型*を使う方法：
-
-```flix
-trait ForEach[t: Type -> Type] {
-    pub def forEach(f: a -> Unit \ ef, x: t[a]): Unit \ ef
-}
-```
-
-そして、*関連型*を使う方法：
+例えば、これまで見てきたように、標準ライブラリは `ForEach` トレイトを*関連型*を使って次のように定義しています：
 
 ```flix
 trait ForEach[t] {
-    type Elm
-    pub def forEach(f: ForEach.Elm[t] -> Unit \ ef, x: t): Unit \ ef
+    type Elm: Type
+    type Aef: Eff = {}
+    pub def forEach(f: ForEach.Elm[t] -> Unit \ ef, t: t): Unit \ ef + ForEach.Aef[t]
 }
 ```
 
-`ForEach` の場合は、関連型を使った定義の方が柔軟です。関連する要素型を `Char` として、`String` に対するインスタンスを実装できるからです。しかし、高カインド型も依然として有用です。例えば、Flix 標準ライブラリは `Functor` トレイトを次のように定義しています：
+このトレイトは、代わりに `Functor` のような*高カインド型*、すなわち型パラメータ `t: Type -> Type` と、`t[a]` という形のコレクションを受け取る `forEach` 関数を使って定義することもできたはずです。
 
-```flix
-trait Functor[m : Type -> Type] {
-    pub def map(f: a -> b \ ef, x: m[a]): m[b] \ ef
-}
-```
-
-注目すべきは、`m` のカインドによって、すべての `Functor` 実装が構造を保存することが保証される点です。つまり、例えば `Option[a]` に対して `map` を適用すると、必ず `Option[b]` が返ってくることが分かります。
+`ForEach` の場合は、関連型を使った定義の方が柔軟です。関連する要素型を `Char` として、`String` に対するインスタンスを実装できるからです。しかし、高カインド型も依然として有用です。注目すべきは、`Functor` トレイトにおける `m` のカインドによって、すべての `Functor` 実装が構造を保存することが保証される点です。つまり、例えば `Option[a]` に対して `map` を適用すると、必ず `Option[b]` が返ってくることが分かります。
 
 <!--
 # Higher-Kinded Types
@@ -109,36 +91,34 @@ Flix supports [higher-kinded
 types](https://en.wikipedia.org/wiki/Kind_(type_theory)), hence traits can
 abstract over _type constructors_.
 
-For example, we can write a trait that capture iteration over any
-collection of the shape `t[a]` where `t` is a type constructor of kind
- `Type -> Type` and `a` is the element type of kind `Type`:
+For example, the `Functor` trait from the Standard Library captures mapping over
+any collection of the shape `m[a]` where `m` is a type constructor of kind
+`Type -> Type` and `a` is the element type of kind `Type`:
 
 ```flix
-trait ForEach[t: Type -> Type] {
-    pub def forEach(f: a -> Unit \ ef, x: t[a]): Unit \ ef
+trait Functor[m: Type -> Type] {
+    pub def map(f: a -> b \ ef, x: m[a]): m[b] \ ef
 }
 ```
 
 To use higher-kinded types Flix _requires_ us to provide kind annotations, i.e.
-we had to write `t: Type -> Type` to inform Flix that `ForEach` abstracts over
-type constructors.
+the trait has to declare `m: Type -> Type` to inform Flix that `Functor`
+abstracts over type constructors.
 
-We can implement an instance of the `ForEach` trait for `Option`:
+Since `Functor` is already defined, we do not declare it ourselves. The Standard
+Library implements `Functor` for `Option`:
 
 ```flix
-instance ForEach[Option] {
-    pub def forEach(f: a -> Unit \ ef, o: Option[a]): Unit \ ef = match o {
-        case None    => ()
-        case Some(x) => f(x)
-    }
+instance Functor[Option] {
+    pub def map(f: a -> b \ ef, o: Option[a]): Option[b] \ ef = Option.map(f, o)
 }
 ```
 
-and we can implement an instance for `List`:
+and for `List`:
 
 ```flix
-instance ForEach[List] {
-    pub def forEach(f: a -> Unit \ ef, l: List[a]): Unit \ ef = List.forEach(f, l)
+instance Functor[List] {
+    pub def map(f: a -> b \ ef, l: List[a]): List[b] \ ef = List.map(f, l)
 }
 ```
 
@@ -184,38 +164,25 @@ a type parameter or type member to range over an effect.
 In practice higher-kinded types and associated types can be used to define
 similar abstractions.
 
-For example, as we have seen, we can define the `ForEach` trait in two different
-ways:
-
-With a _higher-kinded type_:
-
-```flix
-trait ForEach[t: Type -> Type] {
-    pub def forEach(f: a -> Unit \ ef, x: t[a]): Unit \ ef
-}
-```
-
-and with an _associated type_:
+For example, as we have seen, the Standard Library defines the `ForEach` trait
+with an _associated type_:
 
 ```flix
 trait ForEach[t] {
-    type Elm
-    pub def forEach(f: ForEach.Elm[t] -> Unit \ ef, x: t): Unit \ ef
+    type Elm: Type
+    type Aef: Eff = {}
+    pub def forEach(f: ForEach.Elm[t] -> Unit \ ef, t: t): Unit \ ef + ForEach.Aef[t]
 }
 ```
+
+The trait could instead have been defined with a _higher-kinded type_, like
+`Functor`: with a type parameter `t: Type -> Type` and a `forEach` function that
+takes a collection of type `t[a]`.
 
 In the case of `ForEach`, the definition with an associated type is more
 flexible, since we can implement an instance for `String` with associated
-element type `Char`. However, higher-kinded types are still useful. For example,
-the Flix Standard Library defines the `Functor` trait as:
-
-```flix
-trait Functor[m : Type -> Type] {
-    pub def map(f: a -> b \ ef, x: m[a]): m[b] \ ef
-}
-```
-
-Notably the kind of `m` ensures that every `Functor` implementation is structure
-preserving. That is, we know that when we `map` over e.g. an `Option[a]` then we
-get back an `Option[b]`.
+element type `Char`. However, higher-kinded types are still useful. Notably the
+kind of `m` in the `Functor` trait ensures that every `Functor` implementation
+is structure preserving. That is, we know that when we `map` over e.g. an
+`Option[a]` then we get back an `Option[b]`.
 -->

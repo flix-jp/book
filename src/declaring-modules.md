@@ -59,13 +59,16 @@ Flix は次のように報告します：
 ```
 -- Resolution Error [E2544] -------------------------------------- src/Main.flix
 
->> Module 'Museum.Entrance' is not accessible from the module ''.
+>> Module 'Museum.Entrance' is not accessible from the root module.
 
 2 |     Museum.Entrance.buyTicket()
         ^^^^^^^^^^^^^^^^^^^^^^^^^
         inaccessible module
 
-Tip: Mark the module as 'pub'.
+Tip: Declare the module as 'pub' at the top level of its own file:
+
+  // File Museum/Entrance.flix
+  pub mod Museum.Entrance { ... }
 ```
 
 ## 公開モジュール
@@ -294,13 +297,16 @@ then Flix reports:
 ```
 -- Resolution Error [E2544] -------------------------------------- src/Main.flix
 
->> Module 'Museum.Entrance' is not accessible from the module ''.
+>> Module 'Museum.Entrance' is not accessible from the root module.
 
 2 |     Museum.Entrance.buyTicket()
         ^^^^^^^^^^^^^^^^^^^^^^^^^
         inaccessible module
 
-Tip: Mark the module as 'pub'.
+Tip: Declare the module as 'pub' at the top level of its own file:
+
+  // File Museum/Entrance.flix
+  pub mod Museum.Entrance { ... }
 ```
 
 ## Public Modules

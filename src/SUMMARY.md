@@ -67,6 +67,7 @@
   - [例外](./exceptions.md)
   - [ボックス化とアンボックス化](./boxing-and-unboxing.md)
   - [Java のコレクション](./java-collections.md)
+  - [JVM パッケージ](./jvm-package.md)
 - [不動点](./fixpoints.md)
   - [層化否定](./stratified-negation.md)
   - [ローカル述語](./local-predicates.md)

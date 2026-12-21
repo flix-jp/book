@@ -497,7 +497,7 @@ def main(): Unit \ { FileSystem, IO } =
             case Ok(content) => println(content)
             case Err(err)    => println("Error: ${err}")
         }
-    } with FileSystem.withAllowList(Nel.of("/tmp/safe"))
+    } with FileSystem.withAllowList(Nel.singleton("/tmp/safe"))
 ```
 
 ### インメモリファイルシステム
@@ -1188,7 +1188,7 @@ def main(): Unit \ { FileSystem, IO } =
             case Ok(content) => println(content)
             case Err(err)    => println("Error: ${err}")
         }
-    } with FileSystem.withAllowList(Nel.of("/tmp/safe"))
+    } with FileSystem.withAllowList(Nel.singleton("/tmp/safe"))
 ```
 
 ### In-Memory Filesystem

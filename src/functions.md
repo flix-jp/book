@@ -81,7 +81,7 @@ let h = f >> g;     // x -> g(f(x)) と同等
 
 ```flix
 List.range(1, 100) |>
-List.filter(x -> x `Int32.mod` 2 == 0) |>
+List.filter(x -> x `Int32.modulo` 2 == 0) |>
 List.map(x -> x * x) |>
 println;
 ```
@@ -265,7 +265,7 @@ pipeline operator:
 
 ```flix
 List.range(1, 100) |>
-List.filter(x -> x `Int32.mod` 2 == 0) |>
+List.filter(x -> x `Int32.modulo` 2 == 0) |>
 List.map(x -> x * x) |>
 println;
 ```

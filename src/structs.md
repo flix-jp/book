@@ -31,7 +31,7 @@ Flix は、構造体を扱うために 3 つの操作をサポートしていま
 
 ```flix
 mod Person {
-    pub struct Person[r] {
+    struct Person[r] {
         name: String,
         mut age: Int32,
         mut height: Int32
@@ -56,7 +56,7 @@ mod Person {
 mod Person {
     // ... 構造体は上記のとおり ...
 
-    pub def mkLuckyLuke(rc: Region[r]): Person[r] \ r =
+    pub def mkLuckyLuke(rc: Region[r]): Person[r] \ Write[r] =
         new Person @ rc { name = "Lucky Luke", age = 30, height = 185 }
 }
 ```
@@ -83,7 +83,7 @@ new Person @ rc { name = "Lucky Luke", age = 30, height = 185 }
 mod Person {
     // ... 構造体は上記のとおり ...
 
-    pub def birthday(p: Person[r]): Unit \ r =
+    pub def birthday(p: Person[r]): Unit \ { Read[r], Write[r] } =
         p->age = p->age + 1;
         if(p->age < 18) {
             p->height = p->height + 10
@@ -122,7 +122,7 @@ Flix では、構造体のフィールドはそのコンパニオンモジュー
 
 ```flix
 mod Point {
-    pub struct Point[r] {
+    struct Point[r] {
         x: Int32,
         y: Int32
     }
@@ -132,7 +132,7 @@ def area(p: Point[r]): Int32 =
     p->x * p->y
 ```
 
-Flix コンパイラは 2 つのエラーを出力します。
+Flix コンパイラは、どちらのフィールドアクセスも拒否します。
 
 ```
 -- Resolution Error [E3574] -------------------------------------- src/Main.flix
@@ -156,7 +156,7 @@ Flix コンパイラは 2 つのエラーを出力します。
 
 ```flix
 mod Point {
-    pub struct Point[r] {
+    struct Point[r] {
         x: Int32,
         y: Int32
     }
@@ -194,7 +194,7 @@ Flix では、構造体のすべてのフィールドはイミュータブルか
 
 ```flix
 mod User {
-    pub struct User[r] {
+    struct User[r] {
         id: Int32,
         mut name: String,
         mut email: String
@@ -211,7 +211,7 @@ mod User {
 mod User {
     // ... 構造体は上記のとおり ...
 
-    pub def changeId(u: User[r]): Unit \ r =
+    pub def changeId(u: User[r]): Unit \ Write[r] =
         u->id = 0
 }
 ```
@@ -242,7 +242,7 @@ To allow modification, mark the field as mutable:
 
 ```flix
 mod Book {
-    pub struct Book[r] {
+    struct Book[r] {
         title: String,
         authors: MutList[String, r]
     }
@@ -257,7 +257,7 @@ mod Book {
 mod Book {
     // ... 構造体は上記のとおり ...
 
-    pub def addAuthor(a: String, b: Book[r]): Unit \ r =
+    pub def addAuthor(a: String, b: Book[r]): Unit \ { Read[r], Write[r] } =
         MutList.push(a, b->authors)
 }
 ```
@@ -272,7 +272,7 @@ mod Book {
 
 ```flix
 mod Tree {
-    pub struct Tree[k, v, r] {
+    struct Tree[k, v, r] {
         key: k,
         mut value: v,
         mut left: Option[Tree[k, v, r]],
@@ -289,7 +289,7 @@ mod Tree {
     // ... 構造体は上記のとおり ...
 
     // 木 `t` から指定されたキー `k` を探索する関数。
-    pub def search(k: k, t: Tree[k, v, r]): Option[v] \ r with Order[k] =
+    pub def search(k: k, t: Tree[k, v, r]): Option[v] \ Read[r] with Order[k] =
         match (Order.compare(k, t->key)) {
             case Comparison.EqualTo  => Some(t->value)
             case Comparison.LessThan =>
@@ -339,7 +339,7 @@ A struct is declared inside a module of the same name — its
 
 ```flix
 mod Person {
-    pub struct Person[r] {
+    struct Person[r] {
         name: String,
         mut age: Int32,
         mut height: Int32
@@ -364,7 +364,7 @@ We can create an instance of the `Person` struct as follows:
 mod Person {
     // ... the struct, as above ...
 
-    pub def mkLuckyLuke(rc: Region[r]): Person[r] \ r =
+    pub def mkLuckyLuke(rc: Region[r]): Person[r] \ Write[r] =
         new Person @ rc { name = "Lucky Luke", age = 30, height = 185 }
 }
 ```
@@ -390,7 +390,7 @@ We can read and write fields of a struct using the field access operator `->`. F
 mod Person {
     // ... the struct, as above ...
 
-    pub def birthday(p: Person[r]): Unit \ r =
+    pub def birthday(p: Person[r]): Unit \ { Read[r], Write[r] } =
         p->age = p->age + 1;
         if(p->age < 18) {
             p->height = p->height + 10
@@ -428,7 +428,7 @@ For example, if we write:
 
 ```flix
 mod Point {
-    pub struct Point[r] {
+    struct Point[r] {
         x: Int32,
         y: Int32
     }
@@ -438,7 +438,7 @@ def area(p: Point[r]): Int32 =
     p->x * p->y
 ```
 
-The Flix compiler emits two errors:
+The Flix compiler rejects both field accesses:
 
 ```
 -- Resolution Error [E3574] -------------------------------------- src/Main.flix
@@ -462,7 +462,7 @@ Instead, we should define the `area` function _inside_ the companion module:
 
 ```flix
 mod Point {
-    pub struct Point[r] {
+    struct Point[r] {
         x: Int32,
         y: Int32
     }
@@ -499,7 +499,7 @@ For example, we can define a struct to represent a user:
 
 ```flix
 mod User {
-    pub struct User[r] {
+    struct User[r] {
         id: Int32,
         mut name: String,
         mut email: String
@@ -516,7 +516,7 @@ If we try to modify an immutable field:
 mod User {
     // ... the struct, as above ...
 
-    pub def changeId(u: User[r]): Unit \ r =
+    pub def changeId(u: User[r]): Unit \ Write[r] =
         u->id = 0
 }
 ```
@@ -547,7 +547,7 @@ For example, we can define a struct:
 
 ```flix
 mod Book {
-    pub struct Book[r] {
+    struct Book[r] {
         title: String,
         authors: MutList[String, r]
     }
@@ -562,7 +562,7 @@ However, since a `MutList` can be changed, we can write:
 mod Book {
     // ... the struct, as above ...
 
-    pub def addAuthor(a: String, b: Book[r]): Unit \ r =
+    pub def addAuthor(a: String, b: Book[r]): Unit \ { Read[r], Write[r] } =
         MutList.push(a, b->authors)
 }
 ```
@@ -576,7 +576,7 @@ We can define a struct for a binary search tree that is recursive and polymorphi
 
 ```flix
 mod Tree {
-    pub struct Tree[k, v, r] {
+    struct Tree[k, v, r] {
         key: k,
         mut value: v,
         mut left: Option[Tree[k, v, r]],
@@ -592,7 +592,7 @@ mod Tree {
     // ... the struct, as above ...
 
     // A function to search the tree `t` for the given key `k`.
-    pub def search(k: k, t: Tree[k, v, r]): Option[v] \ r with Order[k] =
+    pub def search(k: k, t: Tree[k, v, r]): Option[v] \ Read[r] with Order[k] =
         match (Order.compare(k, t->key)) {
             case Comparison.EqualTo  => Some(t->value)
             case Comparison.LessThan =>

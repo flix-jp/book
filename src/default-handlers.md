@@ -13,6 +13,7 @@ Flix は **デフォルトハンドラ（default handler）** をサポートし
 ```flix
 use Sys.Env
 use Time.Clock
+use Time.TimeUnit
 
 def main(): Unit \ { Clock, Env, Logger } =
     let ts = Clock.currentTime(TimeUnit.Milliseconds);
@@ -27,6 +28,7 @@ def main(): Unit \ { Clock, Env, Logger } =
 ```flix
 use Sys.Env
 use Time.Clock
+use Time.TimeUnit
 
 def main(): Unit \ IO =
     run {
@@ -78,7 +80,7 @@ def myTest01(): Unit \ { Assert, Logger } =
 
 ```flix
 mod Emit {
-    pub eff Emit[t] {
+    eff Emit[t] {
         def emit(x: t): Unit
     }
 
@@ -119,6 +121,7 @@ For example, we can write:
 ```flix
 use Sys.Env
 use Time.Clock
+use Time.TimeUnit
 
 def main(): Unit \ { Clock, Env, Logger } =
     let ts = Clock.currentTime(TimeUnit.Milliseconds);
@@ -133,6 +136,7 @@ which the Flix compiler translates to:
 ```flix
 use Sys.Env
 use Time.Clock
+use Time.TimeUnit
 
 def main(): Unit \ IO =
     run {
@@ -185,7 +189,7 @@ handler. For example:
 
 ```flix
 mod Emit {
-    pub eff Emit[t] {
+    eff Emit[t] {
         def emit(x: t): Unit
     }
 

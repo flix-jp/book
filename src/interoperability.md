@@ -20,6 +20,8 @@ Flix は、相互運用(Interoperability)に必要な Java の機能のほとん
 
 このため、Flix プログラムは Java クラスライブラリを再利用できます。さらに、Flix のパッケージマネージャは Maven をサポートしています。
 
+[JVM パッケージ](./jvm-package.md)は、`null` を扱うための関数や、[Java のコレクション](./java-collections.md)を含む Flix と Java の値を相互変換するための関数を追加します。
+
 Flix と Java は同じ基本型を共有していますが、次の表に示すように名前が異なります：
 
 | Flix の型 | Java の型 |
@@ -34,7 +36,7 @@ Flix と Java は同じ基本型を共有していますが、次の表に示す
 | Int64     | long      |
 | String    | String    |
 
-Flix では、プリミティブ型は常にアンボックス化されています。そのため、`java.lang.Integer` を期待する Java メソッドを呼び出すには、Flix の `Int32` を持っている場合、`java.lang.Integer.valueOf` を呼び出してボックス化する必要があります。
+Flix では、プリミティブ型は常にアンボックス化されています。すなわち、`Int32` は `java.lang.Integer` ではありません。両者を相互に変換する方法については、[ボックス化とアンボックス化](./boxing-and-unboxing.md)で説明しています。
 
 [^1]: Flix には少なくとも Java 21 が必要です。
 
@@ -61,6 +63,10 @@ Flix supports most Java features necessary for interoperability:
 Thus Flix programs can reuse the Java Class Library. In addition, the Flix
 package manager has Maven support. 
 
+The [JVM package](./jvm-package.md) adds functions for handling `null` and for
+converting between Flix and Java values, including
+[Java collections](./java-collections.md).
+
 Flix and Java share the same base types, but they have different names, as shown
 in the table:
 
@@ -76,9 +82,9 @@ in the table:
 | Int64     | long      |
 | String    | String    |
 
-In Flix primitive types are always unboxed.
-Hence, to call a Java method that expects a `java.lang.Integer`,
-if you have a Flix `Int32`, it must be boxed by calling `java.lang.Integer.valueOf`.
+In Flix primitive types are always unboxed: an `Int32` is not a
+`java.lang.Integer`. [Boxing and Unboxing](./boxing-and-unboxing.md) describes how
+to convert between the two.
 
 [^1]: Flix requires at least Java 21.
 -->

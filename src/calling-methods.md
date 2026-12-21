@@ -133,7 +133,7 @@ Java のコンストラクタやメソッドの呼び出しが副作用を持た
 import java.lang.Math
 
 def pythagoras(x: Float64, y: Float64): Float64 = // 純粋、IO エフェクトなし
-    unsafe Math.sqrt((Math.pow(x, 2.0) + Math.pow(y, 2.0)))
+    unsafe IO { Math.sqrt(Math.pow(x, 2.0) + Math.pow(y, 2.0)) }
 
 def main(): Unit \ IO = 
     println(pythagoras(3.0, 4.0))
@@ -309,7 +309,7 @@ For example:
 import java.lang.Math
 
 def pythagoras(x: Float64, y: Float64): Float64 = // Pure, no IO effect
-    unsafe Math.sqrt((Math.pow(x, 2.0) + Math.pow(y, 2.0)))
+    unsafe IO { Math.sqrt(Math.pow(x, 2.0) + Math.pow(y, 2.0)) }
 
 def main(): Unit \ IO = 
     println(pythagoras(3.0, 4.0))

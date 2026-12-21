@@ -2,12 +2,12 @@
 
 > 💡 **お知らせ**: このドキュメントはAIによって翻訳されています。表現に違和感がある場合は、[原文（英語）](https://doc.flix.dev/common-problems.html)を参照するか、[翻訳にご協力](https://github.com/flix-jp/book/edit/master/src/common-problems.md)ください。
 
-- [ToString is not defined on 'a'](#tostring-is-not-defined-on-a)
+- [ToString is not defined on 't0'](#tostring-is-not-defined-on-t0)
 - [レコードと複雑なインスタンス](#レコードと複雑なインスタンス)
-- [Expected kind 'Bool or Effect' here, but kind 'Type' is used](#expected-kind-bool-or-effect-here-but-kind-type-is-used)
+- [Unexpected kind: expected an effect but found a type](#unexpected-kind-expected-an-effect-but-found-a-type)
 - [エフェクトの型引数の不一致](#エフェクトの型引数の不一致)
 
-## ToString is not defined on 'a'
+## ToString is not defined on 't0'
 
 次のプログラムを考えます：
 
@@ -20,16 +20,18 @@ def main(): Unit \ IO =
 Flix コンパイラは次のように報告します：
 
 ```
-❌ -- Type Error ---------------------
+-- Type Error [E7249] -------------------------------------------- src/Main.flix
 
->> ToString is not defined on a. [...]
+>> ToString is not defined on t0. Define or derive an instance of ToString.
 
 3 |     println(l)
         ^^^^^^^^^^
         missing ToString instance
+
+...
 ```
 
-問題は、空のリストが任意の `a` に対する多相型 `List[a]` を持つことです。このため、Flix は適切な `ToString` トレイトのインスタンスを選択できません。
+問題は、空のリストが任意の `t0` に対する多相型 `List[t0]` を持つことです。このため、Flix は適切な `ToString` トレイトのインスタンスを選択できません。
 
 解決策は、空のリストの型を指定することです。例えば、次のように書けます：
 
@@ -52,19 +54,23 @@ instance Eq[{fstName = String, lstName = String}]
 Flix コンパイラは次のように報告します：
 
 ```
-❌ -- Instance Error --------------------------------------------------
+-- Instance Error [E1952] ---------------------------------------- src/Main.flix
 
->> Complex instance type '{ fstName = String, lstName = String }' in 'Eq'.
+>> Complex type '{ fstName = String, lstName = String }' in instance declaration for trait 'Eq'.
 
 1 | instance Eq[{fstName = String, lstName = String}]
              ^^
-             complex instance type
+             expected a type constructor applied to distinct type variables
+
+...
 ```
 
 これは、少なくとも現時点では、レコード（や Datalog スキーマの行）に対してトレイトインスタンスを定義できないためです。この制限は将来変わるかもしれません。それまでは、レコードを代数的データ型で包む必要があります。例えば：
 
 ```flix
-enum Person({fstName = String, lstName = String})
+enum Person {
+    case P({fstName = String, lstName = String})
+}
 ```
 
 このようにすれば、`Person` 型に対して `Eq` を実装できます：
@@ -72,13 +78,13 @@ enum Person({fstName = String, lstName = String})
 ```flix
 instance Eq[Person] {
     pub def eq(x: Person, y: Person): Bool =
-        let Person(r1) = x;
-        let Person(r2) = y;
+        let Person.P(r1) = x;
+        let Person.P(r2) = y;
         r1#fstName == r2#fstName and r1#lstName == r2#lstName
 }
 ```
 
-## Expected kind 'Bool or Effect' here, but kind 'Type' is used
+## Unexpected kind: expected an effect but found a type
 
 次のプログラムを考えます：
 
@@ -91,22 +97,23 @@ enum A[a, b, ef] {
 Flix コンパイラは次のように報告します：
 
 ```
-❌ -- Kind Error -----------------------------------------------
+-- Kind Error [E3435] -------------------------------------------- src/Main.flix
 
->> Expected kind 'Bool or Effect' here, but kind 'Type' is used.
+>> Unexpected kind: expected an effect but found a type.
 
 2 |     case A(a -> b \ ef)
                         ^^
-                        unexpected kind.
+                        expected an effect, not a type
 
-Expected kind: Bool or Effect
-Actual kind:   Type
+Explanation: Types and effects are different kinds. A type like
+'Int32' has kind 'Type', while an effect like 'IO' has kind 'Eff'.
+A type cannot be used where an effect is expected.
 ```
 
-これは、Flix が注釈のない型変数はすべてカインド `Type` を持つと仮定するためです。しかし上記の例では、`a` と `b` はカインド `Type` を持つべきですが、`ef` はカインド `Bool` を持つべきです。次のように明示的に指定できます：
+これは、Flix が注釈のない型変数はすべてカインド `Type` を持つと仮定するためです。しかし上記の例では、`a` と `b` はカインド `Type` を持つべきですが、`ef` はカインド `Eff` を持つべきです。次のように明示的に指定できます：
 
 ```flix
-enum A[a: Type, b: Type, ef: Bool] {
+enum A[a: Type, b: Type, ef: Eff] {
     case A(a -> b \ ef)
 }
 ```
@@ -147,12 +154,12 @@ Effect Two: Emit[String]
 <!--
 # Common Problems
 
-- [ToString is not defined on 'a'](#tostring-is-not-defined-on-a)
+- [ToString is not defined on 't0'](#tostring-is-not-defined-on-t0)
 - [Records and Complex Instances](#records-and-complex-instances)
-- [Expected kind 'Bool or Effect' here, but kind 'Type' is used](#expected-kind-bool-or-effect-here-but-kind-type-is-used)
+- [Unexpected kind: expected an effect but found a type](#unexpected-kind-expected-an-effect-but-found-a-type)
 - [Mismatched type arguments for effect](#mismatched-type-arguments-for-effect)
 
-## ToString is not defined on 'a'
+## ToString is not defined on 't0'
 
 Given the program:
 
@@ -165,17 +172,19 @@ def main(): Unit \ IO =
 The Flix compiler reports:
 
 ```
-❌ -- Type Error ---------------------
+-- Type Error [E7249] -------------------------------------------- src/Main.flix
 
->> ToString is not defined on a. [...]
+>> ToString is not defined on t0. Define or derive an instance of ToString.
 
 3 |     println(l)
         ^^^^^^^^^^
         missing ToString instance
+
+...
 ```
 
-The issue is that the empty list has the polymorphic type: `List[a]` for any
-`a`. This means that Flix cannot select the appropriate `ToString` trait
+The issue is that the empty list has the polymorphic type: `List[t0]` for any
+`t0`. This means that Flix cannot select the appropriate `ToString` trait
 instance.
 
 The solution is to specify the type of the empty list. For example, we can write:
@@ -200,13 +209,15 @@ instance Eq[{fstName = String, lstName = String}]
 The Flix compiler reports:
 
 ```
-❌ -- Instance Error --------------------------------------------------
+-- Instance Error [E1952] ---------------------------------------- src/Main.flix
 
->> Complex instance type '{ fstName = String, lstName = String }' in 'Eq'.
+>> Complex type '{ fstName = String, lstName = String }' in instance declaration for trait 'Eq'.
 
 1 | instance Eq[{fstName = String, lstName = String}]
              ^^
-             complex instance type
+             expected a type constructor applied to distinct type variables
+
+...
 ```
 
 This is because, at least for the moment, it is not possible to define
@@ -215,7 +226,9 @@ future. Until then, it is necessary to wrap the record in an algebraic data
 type. For example:
 
 ```flix
-enum Person({fstName = String, lstName = String})
+enum Person {
+    case P({fstName = String, lstName = String})
+}
 ```
 
 and then we can implement `Eq` for the `Person` type:
@@ -223,13 +236,13 @@ and then we can implement `Eq` for the `Person` type:
 ```flix
 instance Eq[Person] {
     pub def eq(x: Person, y: Person): Bool =
-        let Person(r1) = x;
-        let Person(r2) = y;
+        let Person.P(r1) = x;
+        let Person.P(r2) = y;
         r1#fstName == r2#fstName and r1#lstName == r2#lstName
 }
 ```
 
-## Expected kind 'Bool or Effect' here, but kind 'Type' is used
+## Unexpected kind: expected an effect but found a type
 
 Given the program:
 
@@ -242,24 +255,25 @@ enum A[a, b, ef] {
 The Flix compiler reports:
 
 ```
-❌ -- Kind Error -----------------------------------------------
+-- Kind Error [E3435] -------------------------------------------- src/Main.flix
 
->> Expected kind 'Bool or Effect' here, but kind 'Type' is used.
+>> Unexpected kind: expected an effect but found a type.
 
 2 |     case A(a -> b \ ef)
                         ^^
-                        unexpected kind.
+                        expected an effect, not a type
 
-Expected kind: Bool or Effect
-Actual kind:   Type
+Explanation: Types and effects are different kinds. A type like
+'Int32' has kind 'Type', while an effect like 'IO' has kind 'Eff'.
+A type cannot be used where an effect is expected.
 ```
 
 This is because Flix assumes every un-annotated type variable to have kind
 `Type`. However, in the above case `a` and `b` should have kind `Type`, but `ef`
-should have kind `Bool`. We can make this explicit like so:
+should have kind `Eff`. We can make this explicit like so:
 
 ```flix
-enum A[a: Type, b: Type, ef: Bool] {
+enum A[a: Type, b: Type, ef: Eff] {
     case A(a -> b \ ef)
 }
 ```

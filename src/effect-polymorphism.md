@@ -34,17 +34,17 @@ def incAndPrint(x: Int32): Int32 \ IO =
 関数が複数のエフェクトを持つことも表現できます。
 
 ```flix
-def copyFile(src: File, dst: File): Unit \ { FsRead, FsWrite, IO } = ...
-                                         // ^^^^^^^^^^^^^^^^^^^^^^^ 複数のエフェクト
+def copyFile(src: String, dst: String): Unit \ { FileRead, FileWrite, IO } = ...
+                                            // ^^^^^^^^^^^^^^^^^^^^^^^^^^^ 複数のエフェクト
 ```
 
-ここで `copyFile` 関数は `FsRead`、`FsWrite`、`IO` という3つのプリミティブエフェクトを持ちます。
+ここで `copyFile` 関数は `FileRead`、`FileWrite`、`IO` という3つのエフェクトを持ちます。
 
 Flix では、ヒープエフェクトを持つ関数を表現できます。
 
 ```flix
-def nth(i: Int32, a: Array[t, r]): Option[a] \ r = ....
-                                            // ^ ヒープエフェクト
+def nth(i: Int32, a: Array[t, r]): Option[t] \ Read[r] = ....
+                                            // ^^^^^^^ ヒープエフェクト
 ```
 
 ここで `nth` 関数はリージョン `r` におけるヒープエフェクトを持ちます。
@@ -53,12 +53,13 @@ def nth(i: Int32, a: Array[t, r]): Option[a] \ r = ....
 
 ```flix
 use Time.Clock
+use Net.Http
 
-def strange(a: Array[t, r]): Unit \ r + { Clock, Http, IO }
-                                 // ^^^^^^^^^^^^^^^^^^^^^^^ エフェクトの混在
+def strange(a: Array[t, r]): Unit \ { Read[r], Clock, Http, IO } = ...
+                                 // ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ エフェクトの混在
 ```
 
-この関数はヒープエフェクト `r` と、`Clock`、`Http`、`IO` という3つのエフェクトを持ちます。
+この関数はヒープエフェクト `Read[r]` と、`Clock`、`Http`、`IO` という3つのエフェクトを持ちます。
 
 ## 高階関数
 
@@ -133,8 +134,6 @@ def recoverWith(f: Unit -> a \ Throw, h: ErrMsg -> a \ (ef - Throw)): a = ...
 
 ## サブエフェクティング
 
-> **注意:** この機能はまだ有効化されていません。
-
 Flix は _サブエフェクティング_ をサポートしており、これによって式や関数がそのエフェクト集合を _広げる_ ことができます。
 
 例えば、次のように書いた場合を考えます。
@@ -148,36 +147,16 @@ if (???) { x -> x + 1 } else { x -> {println(x); x + 1}}
 別の例として、次を考えます。
 
 ```flix
-def handle(f: Unit -> a \ (ef + Throw)): a = ...
+def handle(f: Unit -> a \ Throw): a = ...
 ```
 
 ここで `handle` 関数は `Throw` エフェクトを持つ関数引数 `f` を期待します。しかし、サブエフェクティングのおかげで、純粋な関数を使って `handle` 関数を呼び出すこともできます。つまり、次の通りです。
 
 ```flix
-def handle(x -> Throw.throw(x))    // OK。`Throw` エフェクトを持つ。
-def handle(x -> x)                 // OK。サブエフェクティングによる。
-def handle(x -> println(x))        // NG。handle は `IO` を許可しない。
+handle(x -> Throw.raise(x))    // OK。`Throw` エフェクトを持つ。
+handle(x -> x)                 // OK。サブエフェクティングによる。
+handle(x -> println(x))        // NG。handle は `IO` を許可しない。
 ```
-
-Flix はインスタンス宣言でもサブエフェクティングを許可します。
-
-例えば、次のトレイトを定義できます。
-
-```flix
-trait Foo[t] {
-    def f(x: t): Bool \ IO
-}
-```
-
-ここで `f` は `IO` エフェクトを持ちます。これを次のように実装できます。
-
-```flix
-instance Foo[Int32] {
-    def f(x: Int32): Bool = x == 0 // 純粋関数
-}
-```
-
-`f` の宣言されたエフェクトは `IO` ですが、ここでの `f` の実装は純粋です（つまり、空のエフェクト集合 `{}` を持ちます）。`{}` は `IO` に広げることができるため、このプログラムは依然として型検査を通ります。
 
 しかし、Flix はトップレベル関数についてはサブエフェクティングを許可しません。
 
@@ -190,16 +169,17 @@ def foo(): Bool \ IO = true
 Flix コンパイラは次のエラーメッセージを出力します。
 
 ```
-❌ -- Type Error ------------------------------
-
->> Expected type: 'IO' but found type: 'Pure'.
+-- Type Error [E6217] -------------------------------------------- src/Main.flix
 
 1 | def foo(): Bool \ IO = true
-    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    expression has unexpected type.
+                      ^^
+                      Unused effect: 'IO'
+
+Explanation: To fix this, either remove 'IO' from the signature
+or use the effect in the function body
 ```
 
-まとめると、Flix は2つの場合にエフェクトの拡大を許可します。(a) ラムダ式と (b) インスタンス定義です。これを、Flix は _抽象化サイトのサブエフェクティング_ と _インスタンス定義のサブエフェクティング_ をサポートしている、と言います。
+まとめると、Flix はラムダ式についてのみエフェクトの拡大を許可します。これを、Flix は _抽象化サイトのサブエフェクティング_ をサポートしている、と言います。
 
 <!--
 # Effect Polymorphism
@@ -242,18 +222,18 @@ Here the `incAndPrint` function has the primitive `IO` effect.
 We can also express that a function has multiple effects:
 
 ```flix
-def copyFile(src: File, dst: File): Unit \ { FsRead, FsWrite, IO } = ...
-                                         // ^^^^^^^^^^^^^^^^^^^^^^^ multiple effects
+def copyFile(src: String, dst: String): Unit \ { FileRead, FileWrite, IO } = ...
+                                            // ^^^^^^^^^^^^^^^^^^^^^^^^^^^ multiple effects
 ```
 
-Here the `copyFile` function has three primitive effects: `FsRead`, `FsWrite`,
-and `IO`.
+Here the `copyFile` function has three effects: `FileRead`, `FileWrite`, and
+`IO`.
 
 In Flix, we can express a function that has a heap effect:
 
 ```flix
-def nth(i: Int32, a: Array[t, r]): Option[a] \ r = ....
-                                            // ^ heap effect
+def nth(i: Int32, a: Array[t, r]): Option[t] \ Read[r] = ....
+                                            // ^^^^^^^ heap effect
 ```
 
 Here the `nth` function has a heap effect in the region `r`.
@@ -262,12 +242,13 @@ We can also write functions that mix different effects:
 
 ```flix
 use Time.Clock
+use Net.Http
 
-def strange(a: Array[t, r]): Unit \ r + { Clock, Http, IO }
-                                 // ^^^^^^^^^^^^^^^^^^^^^^^ a mixture of effects
+def strange(a: Array[t, r]): Unit \ { Read[r], Clock, Http, IO } = ...
+                                 // ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ a mixture of effects
 ```
 
-This function has a heap effect `r` and three effects: `Clock`, `Http`, and `IO`.
+This function has the heap effect `Read[r]` and three effects: `Clock`, `Http`, and `IO`.
 
 ## Higher-Order Functions
 
@@ -364,8 +345,6 @@ Notably, the effect system enforces that `h` cannot itself throw an exception.
 
 ## Sub-Effecting
 
-> **Note:** This feature is not yet enabled.
-
 Flix supports _sub-effecting_ which allows an expression or a function to
 _widen_ its effect set. 
 
@@ -386,7 +365,7 @@ the whole expression.
 As another example:
 
 ```flix
-def handle(f: Unit -> a \ (ef + Throw)): a = ...
+def handle(f: Unit -> a \ Throw): a = ...
 ```
 
 Here the `handle` function expects a function argument `f` with the `Throw`
@@ -394,32 +373,10 @@ effect. However, due to sub-effecting, we can still call the `handle` function
 with a pure function, i.e.:
 
 ```flix
-def handle(x -> Throw.throw(x))    // OK, has the `Throw` effect.
-def handle(x -> x)                 // OK, because of sub-effecting.
-def handle(x -> println(x))        // Not OK, handle does not permit `IO`.
+handle(x -> Throw.raise(x))    // OK, has the `Throw` effect.
+handle(x -> x)                 // OK, because of sub-effecting.
+handle(x -> println(x))        // Not OK, handle does not permit `IO`.
 ```
-
-Flix also allows sub-effect in instance declarations. 
-
-For example, we can define the trait:
-
-```flix
-trait Foo[t] {
-    def f(x: t): Bool \ IO
-}
-```
-
-where `f` has the `IO` effect. We can implement it: 
-
-```flix
-instance Foo[Int32] {
-    def f(x: Int32): Bool = x == 0 // Pure function
-}
-```
-
-The declared effect of `f` is `IO`, but here the implementation of `f` is pure
-(i.e., it has the empty effect set `{}`). The program still type checks because
-`{}` can be widened to `IO`.
 
 Flix, however, does not allow sub-effecting for top-level functions.
 
@@ -432,16 +389,16 @@ def foo(): Bool \ IO = true
 The Flix compiler emits the error message:
 
 ```
-❌ -- Type Error ------------------------------
-
->> Expected type: 'IO' but found type: 'Pure'.
+-- Type Error [E6217] -------------------------------------------- src/Main.flix
 
 1 | def foo(): Bool \ IO = true
-    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    expression has unexpected type.
+                      ^^
+                      Unused effect: 'IO'
+
+Explanation: To fix this, either remove 'IO' from the signature
+or use the effect in the function body
 ```
 
-In summary, Flix allows effect widening in two cases: for (a) lambda expressions
-and (b) instance definitions. We say that Flix supports _abstraction site
-sub-effecting_ and _instance definition sub-effecting_. 
+In summary, Flix allows effect widening for lambda expressions. We say that Flix
+supports _abstraction site sub-effecting_.
 -->
